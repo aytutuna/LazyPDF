@@ -7,8 +7,7 @@ public enum AppInfo {
     public static let privacyPage = "https://alazy.app/pdf/privacy.html"
     public static let supportAddress = "support@alazy.app"
     public static let noticesFile = "THIRD-PARTY-NOTICES.txt"
-    public static let copyright = "Copyright (c) 2026 Aytu Tuna"
-    public static let licence = "PolyForm Noncommercial 1.0.0"
+    public static let copyright = "Copyright (c) 2026 Alazy Inc. All rights reserved."
 
     /// The version of the app's bundle.
     public static var version: String { bundleVersion(Bundle.main.infoDictionary) }

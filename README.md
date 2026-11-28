@@ -57,4 +57,4 @@ The site's pages are in `site/`. Until the app is on the Store it says so.
 
 ## Licence
 
-PolyForm Noncommercial 1.0.0: free for personal, study and research use, and commercial use needs written permission. The source is available, but this is not an open source licence. See `LICENSE`. Third-party components keep their own licences, listed in `THIRD-PARTY-NOTICES.txt`.
+The code is copyright Alazy Inc., all rights reserved (see `LICENSE`). Third-party components keep their own licences, listed in `THIRD-PARTY-NOTICES.txt`.

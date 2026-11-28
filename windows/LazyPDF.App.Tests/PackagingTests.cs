@@ -66,7 +66,7 @@ public sealed class AppInfoTests
     public void TheVersionIsTheOneInTheBuildProps() => Assert.Equal("1.0.0", AppInfo.Version);
 
     [Fact]
-    public void TheCopyrightIsTheLicenceLine() => Assert.Equal("Copyright (c) 2026 Aytu", AppInfo.Copyright);
+    public void TheCopyrightIsTheLicenceLine() => Assert.Equal("Copyright (c) 2026 Alazy Inc. All rights reserved.", AppInfo.Copyright);
 
     [Fact]
     public void TheNoticesFileIsShippedBesideTheExe()
