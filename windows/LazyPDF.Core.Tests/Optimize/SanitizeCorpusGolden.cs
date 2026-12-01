@@ -1,0 +1,305 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using LazyPDF.Core;
+
+namespace LazyPDF.Core.Tests;
+
+// The corpus of the sanitizer golden: files with something of every kind in them, each marked, run through "Clean for
+// sharing" with three sets of options, and what the engine reads back from each result, with the markers that are still in
+// its bytes (a leak, if it is not meant to be). Read by the Rust port (LazyKit testdata/pdf/sanitize). Run with
+// LAZYPDF_WRITE_GOLDEN=1 to write the files and the output again.
+internal static class SanitizeCorpusGolden
+{
+    public static string Folder([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "..", "Tests", "Fixtures", "golden", "sanitize", "corpus"));
+
+    private static string Hex(string text) => string.Concat(Encoding.Latin1.GetBytes(text).Select(b => b.ToString("X2")));
+
+    public static IReadOnlyList<(string Name, byte[] File)> Cases()
+    {
+        var cases = new List<(string, byte[])>();
+        cases.Add(("dirty", SanitizeKit.Dirty()));
+
+        cases.Add(("actions", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Visible) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</S /GoTo /D [3 0 R /Fit] /Next 24 0 R>>");
+            pdf.Obj(24, "<</S /JavaScript /JS (MARKERJS1) /Next 25 0 R>>");
+            pdf.Obj(25, "<</S /URI /URI (http://MARKERURL1.example/) /Next [26 0 R 27 0 R]>>");
+            pdf.Obj(26, "<</S /Launch /F (MARKERLAUNCH1.exe)>>");
+            pdf.Obj(27, "<</S /Named /N /NextPage /Next <</S /JavaScript /JS (MARKERJS2)>>>>");
+            pdf.Obj(21, "<</S /JavaScript /JS (MARKERJS3)>>");
+            pdf.Obj(22, "<</S /JavaScript /JS (MARKERJS4) /Next 28 0 R>>");
+            pdf.Obj(28, "<</S /SubmitForm /F (http://MARKERSUBMIT.example/)>>");
+            pdf.Obj(23, "<</S /GoTo /D [3 0 R /Fit]>>");
+            pdf.Obj(29, "<</S /Rendition /JS (MARKERJS6) /OP 0>>");
+            pdf.Obj(30, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /A 25 0 R>>");
+            pdf.Obj(31, "<</Type /Annot /Subtype /Link /Rect [20 0 30 10] /A 34 0 R>>");
+            pdf.Obj(32, "<</Type /Annot /Subtype /Link /Rect [40 0 50 10] /A 38 0 R /AA <</E 24 0 R /X 21 0 R>>>>");
+            pdf.Obj(34, "<</S /GoTo /D [3 0 R /Fit] /Next 35 0 R>>");
+            pdf.Obj(35, "<</S /JavaScript /JS (MARKERJS7) /Next [36 0 R 37 0 R]>>");
+            pdf.Obj(36, "<</S /GoTo /D [3 0 R /XYZ 0 0 0]>>");
+            pdf.Obj(37, "<</S /Named /N /PrevPage>>");
+            pdf.Obj(38, "<</S /JavaScript /JS (MARKERJS8) /Next [36 0 R 37 0 R]>>");
+            pdf.Stream(40, "", "<xdp><script>MARKERXFA</script></xdp>");
+            pdf.Obj(41, "<</Type /Annot /Subtype /Link /Rect [60 0 70 10] /A <</S /URI /URI (http://MARKERURL2.example/)>> /PA <</S /JavaScript /JS (MARKERJS9)>>>>");
+        }, pageExtra: "/AA <</O 29 0 R /C <</S /JavaScript /JS (MARKERJS5)>>>> /Annots [30 0 R 31 0 R 32 0 R 41 0 R]",
+        catalogExtra: "/OpenAction 20 0 R /AA <</WC 21 0 R>> /URI <</Base (http://MARKERBASE.example/)>> " +
+            "/Names <</JavaScript <</Names [(a) 22 0 R]>> /Templates <</Names [(t) 23 0 R]>>>> /AcroForm <</Fields [] /XFA 40 0 R>>")));
+
+        cases.Add(("layers", OptimizeKit.Build(
+            "/OC /L1 BDC 1 0 0 rg 0 0 50 50 re f BT /F1 12 Tf 10 10 Td (MARKERHIDDENTEXT) Tj ET EMC " +
+            "BT /F1 12 Tf 10 100 Td (VISIBLETEXT) Tj ET /OC /L2 BDC BT /F1 12 Tf 10 120 Td (SHOWNLAYER) Tj ET EMC " +
+            "/OC /M1 BDC BT /F1 12 Tf 10 140 Td (MARKERHIDDENMEMBER) Tj ET EMC " +
+            "q /Fm0 Do Q q /Fm1 Do Q q 20 0 0 20 100 100 cm /Im0 Do Q",
+            "/Font <</F1 8 0 R>> /Properties <</L1 5 0 R /L2 6 0 R /M1 7 0 R>> /XObject <</Fm0 9 0 R /Fm1 10 0 R /Im0 11 0 R>>",
+            pdf =>
+            {
+                pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYER)>>");
+                pdf.Obj(6, "<</Type /OCG /Name (Shown)>>");
+                pdf.Obj(7, "<</Type /OCMD /OCGs [5 0 R]>>");
+                pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+                pdf.Stream(9, "/Type /XObject /Subtype /Form /BBox [0 0 100 100] /OC 5 0 R", "BT /F1 12 Tf (MARKERHIDDENFORM) Tj ET");
+                pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources <</Font <</F1 8 0 R>> /Properties <</L1 5 0 R>>>>",
+                    "BT /F1 12 Tf 10 60 Td (INSIDEVISIBLE) Tj ET /OC /L1 BDC BT /F1 12 Tf (MARKERINSIDEHIDDEN) Tj ET EMC");
+                pdf.Stream(11, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /OC 5 0 R", "H");
+                pdf.Obj(12, "<</Type /Annot /Subtype /Stamp /Rect [0 0 10 10] /OC 5 0 R /Contents (MARKERHIDDENNOTE)>>");
+                pdf.Obj(13, "<</Type /Annot /Subtype /Stamp /Rect [10 0 20 10] /OC 6 0 R /Contents (SHOWNNOTE)>>");
+            }, pageExtra: "/Annots [12 0 R 13 0 R]",
+            catalogExtra: "/OCProperties <</OCGs [5 0 R 6 0 R] /D <</OFF [5 0 R] /Order [5 0 R 6 0 R]>>>>")));
+
+        cases.Add(("forms", OptimizeKit.Build("BT /F1 12 Tf 10 180 Td (Form) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (MARKERFORMV) /DV (MARKERFORMDV) /Rect [10 100 150 120] /P 3 0 R /DA (/Helv 0 Tf 0 g)>>");
+            pdf.Obj(21, "<</T (group) /FT /Tx /V (MARKERPARENTV) /DV (MARKERPARENTDV) /Kids [22 0 R 23 0 R]>>");
+            pdf.Obj(22, "<</Type /Annot /Subtype /Widget /T (a) /Parent 21 0 R /Rect [10 60 150 80] /P 3 0 R /DA (/Helv 0 Tf 0 g)>>");
+            pdf.Obj(23, "<</Type /Annot /Subtype /Widget /T (b) /Parent 21 0 R /Rect [10 30 150 50] /P 3 0 R /DA (/Helv 0 Tf 0 g)>>");
+            pdf.Obj(24, "<</Type /Annot /Subtype /Widget /FT /Btn /T (check) /V /Yes /AS /Yes /Rect [160 100 180 120] /P 3 0 R /AP <</N <</Yes 30 0 R /Off 31 0 R>>>>>>");
+            pdf.Obj(25, "<</Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (pick) /Opt [(MARKEROPT1) (MARKEROPT2)] /V (MARKEROPT2) /I [1] /Rect [160 60 190 80] /P 3 0 R /DA (/Helv 0 Tf 0 g)>>");
+            pdf.Obj(26, "<</Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (push) /Rect [160 30 190 50] /P 3 0 R /MK <</CA (MARKERBUTTON)>>>>");
+            pdf.Stream(30, "/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "0 0 20 20 re f");
+            pdf.Stream(31, "/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "");
+        }, pageExtra: "/Annots [20 0 R 22 0 R 23 0 R 24 0 R 25 0 R 26 0 R]",
+        catalogExtra: "/AcroForm <</Fields [20 0 R 21 0 R 24 0 R 25 0 R 26 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>>")));
+
+        cases.Add(("signed", OptimizeKit.Build("BT /F1 12 Tf 10 180 Td (Signed) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Sig /T (Signature1) /V 21 0 R /Rect [10 10 100 40] /P 3 0 R /AP <</N 22 0 R>>>>");
+            pdf.Obj(21, "<</Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange [0 10 20 30] /Contents <" + Hex("MARKERCMS") + "> /Reason (MARKERREASON) /Name (MARKERSIGNER) /Location (MARKERPLACE)>>");
+            pdf.Stream(22, "/Type /XObject /Subtype /Form /BBox [0 0 90 30]", "BT /F1 8 Tf 2 10 Td (MARKERSIGNATUREAP) Tj ET");
+            pdf.Obj(23, "<</Type /TransformParams /P 2 /V /1.2>>");
+            pdf.Obj(24, "<</Certs [25 0 R]>>");
+            pdf.Stream(25, "", "MARKERCERT");
+        }, pageExtra: "/Annots [20 0 R]",
+        catalogExtra: "/AcroForm <</Fields [20 0 R] /SigFlags 3>> /Perms <</DocMDP 21 0 R>> /DSS 24 0 R")));
+
+        cases.Add(("hidden-text", OptimizeKit.Build(
+            "BT /F1 12 Tf 10 190 Td (SHOWN) Tj ET " +
+            "1 1 1 rg BT /F1 12 Tf 10 170 Td (MARKERWHITE) Tj ET 0 g " +
+            "BT /F1 12 Tf 10 150 Td (MARKERCOVERED) Tj ET 0.5 g q 100 0 0 20 5 145 cm /Im0 Do Q 0 g " +
+            "/GS0 gs BT /F1 12 Tf 10 130 Td (MARKERALPHA) Tj ET /GS1 gs " +
+            "BT /F1 0.5 Tf 10 110 Td (MARKERTINY) Tj ET " +
+            "BT /F1 12 Tf -5000 100 Td (MARKERAWAY) Tj ET " +
+            "BT 3 Tr /F1 12 Tf 10 90 Td (MARKEROCR) Tj ET " +
+            "BT 3 Tr /F1 12 Tf 10 70 Td (MARKEROCRTWO) Tj 0 Tr (MARKERMIXED) Tj ET " +
+            "BT 3 Tr /F1 12 Tf 10 50 Td 14 TL (MARKEROCRTHREE) ' 1 2 (MARKEROCRFOUR) \" ET " +
+            "q 3 Tr BT /F1 12 Tf 10 30 Td (MARKEROCRFIVE) Tj ET Q BT /F1 12 Tf 10 10 Td (AFTERQ) Tj ET",
+            "/Font <</F1 8 0 R>> /ExtGState <</GS0 <</ca 0>> /GS1 <</ca 1>>>> /XObject <</Im0 9 0 R>>",
+            pdf =>
+            {
+                pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+                pdf.Stream(9, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", "H");
+            })));
+
+        cases.Add(("attachments", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Attach) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Kids [21 0 R 22 0 R] /Limits [(a) (z)]>>");
+            pdf.Obj(21, "<</Names [(a.txt) 23 0 R] /Limits [(a) (m)]>>");
+            pdf.Obj(22, "<</Names [(n.txt) 24 0 R] /Limits [(n) (z)]>>");
+            pdf.Obj(23, "<</Type /Filespec /F (a.txt) /EF <</F 30 0 R>>>>");
+            pdf.Obj(24, "<</Type /Filespec /F (n.txt) /UF (n.txt) /EF <</UF 31 0 R>> /RF <</F 31 0 R>>>>");
+            pdf.Obj(25, "<</Type /Annot /Subtype /FileAttachment /Rect [0 0 10 10] /Contents (MARKERATTNOTE) /FS 26 0 R>>");
+            pdf.Obj(26, "<</Type /Filespec /F (c.txt) /EF <</F 32 0 R>>>>");
+            pdf.Stream(30, "/Type /EmbeddedFile", "MARKERATTACHA");
+            pdf.Stream(31, "/Type /EmbeddedFile", "MARKERATTACHN");
+            pdf.Stream(32, "/Type /EmbeddedFile", "MARKERATTACHC");
+            pdf.Obj(33, "<</Type /StructTreeRoot /K 34 0 R>>");
+            pdf.Obj(34, "<</Type /StructElem /S /Document /K [35 0 R 36 0 R]>>");
+            pdf.Obj(35, "<</Type /StructElem /S /Link /P 34 0 R /K <</Type /OBJR /Obj 25 0 R /Pg 3 0 R>>>>");
+            pdf.Obj(36, "<</Type /StructElem /S /Note /P 34 0 R /K [<</Type /OBJR /Obj 25 0 R /Pg 3 0 R>> 0]>>");
+            pdf.Obj(37, "<</Collection <</Type /Collection>>>>");
+        }, pageExtra: "/Annots [25 0 R] /AF [26 0 R]",
+        catalogExtra: "/Names <</EmbeddedFiles 20 0 R>> /AF [23 0 R] /Collection <</Type /Collection /Schema <</Type /CollectionSchema>>>> /StructTreeRoot 33 0 R")));
+
+        cases.Add(("comments", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Comments) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Text /Rect [0 0 10 10] /Contents (MARKERNOTE1) /Popup 21 0 R /T (MARKERAUTHOR1)>>");
+            pdf.Obj(21, "<</Type /Annot /Subtype /Popup /Rect [0 0 100 100] /Parent 20 0 R>>");
+            pdf.Obj(22, "<</Type /Annot /Subtype /Highlight /Rect [0 20 10 30] /QuadPoints [0 30 10 30 0 20 10 20] /Contents (MARKERNOTE2)>>");
+            pdf.Obj(23, "<</Type /Annot /Subtype /FreeText /Rect [0 40 50 60] /DA (/Helv 12 Tf 0 g) /Contents (MARKERNOTE3)>>");
+            pdf.Obj(24, "<</Type /Annot /Subtype /Link /Rect [0 70 10 80] /Border [0 0 0]>>");
+            pdf.Obj(25, "<</Type /Annot /Subtype /Stamp /Rect [0 90 10 100] /Contents (MARKERNOTE4)>>");
+            pdf.Obj(26, "<</Type /StructTreeRoot /K 27 0 R>>");
+            pdf.Obj(27, "<</Type /StructElem /S /Document /K [28 0 R]>>");
+            pdf.Obj(28, "<</Type /StructElem /S /Note /P 27 0 R /K <</Type /OBJR /Obj 20 0 R /Pg 3 0 R>>>>");
+            pdf.Obj(29, "[20 0 R 21 0 R 22 0 R 23 0 R 24 0 R 25 0 R]");
+        }, pageExtra: "/Annots 29 0 R", catalogExtra: "/StructTreeRoot 26 0 R")));
+
+        cases.Add(("paths", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Paths) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /A <</S /GoToR /F 24 0 R /D [0 /Fit]>>>>");
+            pdf.Obj(24, "<</Type /Filespec /F (C:\\\\Users\\\\bob\\\\MARKERPATH1.pdf) /UF (/home/bob/MARKERPATH2.pdf) /DOS (C:\\\\MARKERDOS.pdf) /Mac (Macintosh HD:MARKERMAC.pdf) /Unix (/MARKERUNIX.pdf)>>");
+            pdf.Obj(21, "<</Type /Annot /Subtype /Link /Rect [10 0 20 10] /A <</S /Launch /F (C:\\\\Tools\\\\MARKERLAUNCHPATH.exe) /Win <</F (MARKERWINF.exe) /D (C:\\\\MARKERWIND) /P (MARKERWINP) /O (open)>>>>>>");
+            pdf.Obj(22, "<</Type /Filespec /FS /URL /F (http://MARKERURLSPEC.example/dir/file.pdf)>>");
+            pdf.Obj(23, "<</Type /Filespec /FS /URL /F (file:///C:/MARKERFILEURL/file.pdf)>>");
+            pdf.Obj(25, "<</Type /Filespec /F 26 0 R>>");
+            pdf.Obj(26, "<</Type /Filespec /F (D:\\\\MARKERNESTED\\\\inner.pdf)>>");
+            pdf.Obj(27, "<</Type /XObject /Subtype /Image /OPI <</1.3 <</Type /OPI /Version 1.3 /F 28 0 R>>>>>>");
+            pdf.Obj(28, "<</Type /Filespec /F (E:\\\\MARKEROPI\\\\pic.tif)>>");
+        }, pageExtra: "/Annots [20 0 R 21 0 R] /Extra [22 0 R 23 0 R 25 0 R 27 0 R]")));
+
+        cases.Add(("metadata", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Meta) Tj ET q /Fm0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Fm0 9 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(9, "/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Metadata 22 0 R /PieceInfo <</App <</Data (MARKERFORMPIECE)>>>> /LastModified (D:20260101000000Z) /ACME_Form (MARKERFORMPRIV)", "");
+            pdf.Stream(20, "/Type /Metadata /Subtype /XML", "<x:xmpmeta>MARKERXMPCATALOG</x:xmpmeta>");
+            pdf.Stream(21, "/Type /Metadata /Subtype /XML", "<x:xmpmeta>MARKERXMPPAGE</x:xmpmeta>");
+            pdf.Stream(22, "/Type /Metadata /Subtype /XML", "<x:xmpmeta>MARKERXMPFORM</x:xmpmeta>");
+            pdf.Obj(23, "<</Title (MARKERTITLE) /Author (MARKERAUTHOR) /Producer (MARKERPRODUCER) /CreationDate (D:20260101000000Z)>>");
+            pdf.Obj(24, "<</Type /XObject /Subtype /Image /Width 1 /Height 1>>");
+        }, pageExtra: "/Metadata 21 0 R /PieceInfo <</App <</Data (MARKERPAGEPIECE)>>>> /LastModified (D:20260101000000Z) /Thumb 24 0 R /ID (MARKERPAGEID) /ACME_Page (MARKERPAGEPRIV)",
+        catalogExtra: "/Metadata 20 0 R /PieceInfo <</App <</Data (MARKERCATPIECE)>>>> /LastModified (D:20260101000000Z) /SpiderInfo <</X (MARKERSPIDER)>> /Names <</IDS <</Names []>> /URLS <</Names []>>>> /Co_Private (MARKERCATPRIV)")));
+
+        // What a sanitizer does not look at: it is here so that the golden shows what stays.
+        cases.Add(("other", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Other) Tj ET q 20 0 0 20 0 0 cm /Im0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Im0 9 0 R>> /Properties <</L2 6 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(9, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Alt (MARKERIMAGEALT)", "H");
+            pdf.Obj(6, "<</Type /OCG /Name (MARKERVISIBLELAYER)>>");
+            pdf.Obj(20, "<</Type /Outlines /First 21 0 R /Last 21 0 R /Count 1>>");
+            pdf.Obj(21, "<</Title (MARKEROUTLINE) /Parent 20 0 R /Dest [3 0 R /Fit]>>");
+            pdf.Obj(22, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /Contents (MARKERLINKCONTENTS) /Border [0 0 0]>>");
+            pdf.Obj(23, "<</Type /Annot /Subtype /Widget /FT /Tx /T (tip) /TU (MARKERTOOLTIP) /Rect [10 10 50 30] /P 3 0 R>>");
+            pdf.Obj(24, "<</Type /StructTreeRoot /K 25 0 R>>");
+            pdf.Obj(25, "<</Type /StructElem /S /Figure /Alt (MARKERSTRUCTALT) /ActualText (MARKERACTUAL) /T (MARKERSTRUCTTITLE) /K 0 /Pg 3 0 R>>");
+            pdf.Obj(26, "<</Nums [0 <</S /D /P (MARKERLABEL)>>]>>");
+            pdf.Obj(27, "<</Dest1 [3 0 R /Fit]>>");
+        }, pageExtra: "/Annots [22 0 R 23 0 R]",
+        catalogExtra: "/Outlines 20 0 R /StructTreeRoot 24 0 R /PageLabels 26 0 R /Dests 27 0 R /Lang (MARKERLANG) /AcroForm <</Fields [23 0 R]>> /OCProperties <</OCGs [6 0 R] /D <</Order [6 0 R]>>>>")));
+        return cases;
+    }
+
+    private static string Sha(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()[..16];
+
+    public static IEnumerable<string> MarkersOf(byte[] file)
+    {
+        var found = new SortedSet<string>(StringComparer.Ordinal);
+        void Take(byte[] bytes)
+        {
+            foreach (Match m in Regex.Matches(Encoding.Latin1.GetString(bytes), "MARKER[A-Z0-9]*")) found.Add(m.Value);
+        }
+        Take(file);
+        using var document = PdfDocument.Open(file);
+        foreach (int number in document.ObjectNumbers)
+        {
+            if (document.Get(number) is not PdfStream stream) continue;
+            try
+            {
+                Take(document.Data(stream));
+            }
+            catch (PdfReadException)
+            {
+            }
+        }
+        return found;
+    }
+
+    private static string Names(IEnumerable<string> names) => string.Join(",", names.Order(StringComparer.Ordinal));
+
+    public static IEnumerable<string> Facts(byte[] file, IReadOnlyList<string> markers)
+    {
+        yield return $"leaks {string.Join(",", markers.Where(m => OptimizeKit.Everywhere(file, m)))}";
+        using var d = PdfDocument.Open(file);
+        yield return $"pages {d.Pages.Count}";
+        yield return $"catalog {Names(d.Catalog.Entries.Select(e => e.Key))}";
+        yield return $"names {Names(d.Dict(d.Catalog, "Names")?.Entries.Select(e => e.Key) ?? [])}";
+        yield return $"acroform {Names(d.Dict(d.Catalog, "AcroForm")?.Entries.Select(e => e.Key) ?? [])}";
+        yield return $"ocproperties {d.Catalog.ContainsKey("OCProperties")} layers {PdfLayers.Read(d).Layers.Count}";
+        yield return $"trailer {Names(d.Trailer.Entries.Select(e => e.Key).Where(k => k is "Info" or "Encrypt"))}";
+        for (int index = 0; index < d.Pages.Count; index++)
+        {
+            var page = d.Pages[index];
+            var contents = new List<byte>();
+            var value = d.Resolve(page.Dictionary["Contents"]);
+            foreach (var item in value is PdfArray list ? list.Items : [value ?? PdfNull.Instance])
+            {
+                if (d.Resolve(item) is PdfStream part)
+                {
+                    contents.AddRange(d.Data(part));
+                    contents.Add((byte)'\n');
+                }
+            }
+            yield return $"p{index} contents {Sha([.. contents])}";
+            yield return $"p{index} keys {Names(page.Dictionary.Entries.Select(e => e.Key))}";
+            yield return $"p{index} annots {string.Join(",", (d.Array(page.Dictionary, "Annots")?.Items ?? []).Select(i => d.Name(d.Resolve(i) as PdfDictionary, "Subtype") ?? "-"))}";
+        }
+        foreach (var field in PdfForm.Read(d).Fields.OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            yield return $"field {field.Name} {field.Kind} value={field.Value ?? "-"} dv={field.DefaultValue ?? "-"} ap={field.Widgets.Count(w => w.Dictionary.ContainsKey("AP"))}";
+        }
+        var actions = new List<string>();
+        foreach (var dictionary in PdfGraph.AllDictionaries(d))
+        {
+            if (dictionary["S"] is PdfName s && dictionary.ContainsKey("Next") | dictionary.ContainsKey("JS") | dictionary.ContainsKey("F") | dictionary.ContainsKey("URI") | dictionary.ContainsKey("N") | dictionary.ContainsKey("D") | dictionary.ContainsKey("R") | dictionary.ContainsKey("OP"))
+                actions.Add(s.Value);
+        }
+        actions.Sort(StringComparer.Ordinal);
+        yield return $"actions {string.Join(",", actions)}";
+        int objects = 0, files = 0;
+        foreach (var dictionary in PdfGraph.AllDictionaries(d))
+        {
+            if (dictionary.ContainsKey("EF")) files++;
+        }
+        foreach (int number in d.ObjectNumbers) if (d.Get(number) is not null) objects++;
+        yield return $"files {files}";
+    }
+
+    private static string Spell(IReadOnlyList<SanitizeFinding> findings) => string.Join(" ", findings.Select(f => $"{f.Item}={f.Count}"));
+
+    public static string Run()
+    {
+        var output = new StringBuilder();
+        foreach (var (name, file) in Cases())
+        {
+            var markers = MarkersOf(file).ToList();
+            using var scanned = PdfDocument.Open(file);
+            output.Append("> ").Append(name).Append(" scan\n< ").Append(Spell(new PdfSanitizer(scanned).Scan())).Append('\n');
+            var variants = new (string Label, SanitizeOptions Options)[]
+            {
+                ("default", new SanitizeOptions()),
+                ("text", new SanitizeOptions { InvisibleText = true }),
+                ("keep", new SanitizeOptions
+                {
+                    JavaScript = false, LaunchActions = false, EmbeddedFiles = false, HiddenLayers = false, Comments = false, FormData = false,
+                    Metadata = false, PieceInfo = false, Thumbnails = false, SearchIndexes = false, ExternalLinks = false, FilePaths = false,
+                }),
+            };
+            foreach (var (label, options) in variants)
+            {
+                using var document = PdfDocument.Open(file);
+                var result = new PdfSanitizer(document).Run(options);
+                output.Append("> ").Append(name).Append(' ').Append(label).Append('\n');
+                output.Append("< removed ").Append(Spell(result.Removed)).Append('\n');
+                output.Append("< kept ").Append(Spell(result.Kept)).Append('\n');
+                foreach (string fact in Facts(result.Bytes, markers)) output.Append("< ").Append(fact).Append('\n');
+            }
+        }
+        return output.ToString();
+    }
+}
