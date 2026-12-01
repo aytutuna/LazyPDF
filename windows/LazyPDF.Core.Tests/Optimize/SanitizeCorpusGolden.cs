@@ -185,13 +185,13 @@ internal static class SanitizeCorpusGolden
             pdf.Obj(20, "<</Type /Outlines /First 21 0 R /Last 21 0 R /Count 1>>");
             pdf.Obj(21, "<</Title (MARKEROUTLINE) /Parent 20 0 R /Dest [3 0 R /Fit]>>");
             pdf.Obj(22, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /Contents (MARKERLINKCONTENTS) /Border [0 0 0]>>");
-            pdf.Obj(23, "<</Type /Annot /Subtype /Widget /FT /Tx /T (tip) /TU (MARKERTOOLTIP) /Rect [10 10 50 30] /P 3 0 R>>");
+            pdf.Obj(23, "<</Type /Annot /Subtype /Widget /FT /Tx /T (tip) /TU (MARKERTOOLTIP) /Rect [10 10 50 30] /P 3 0 R /DA (/Helv 0 Tf 0 g)>>");
             pdf.Obj(24, "<</Type /StructTreeRoot /K 25 0 R>>");
             pdf.Obj(25, "<</Type /StructElem /S /Figure /Alt (MARKERSTRUCTALT) /ActualText (MARKERACTUAL) /T (MARKERSTRUCTTITLE) /K 0 /Pg 3 0 R>>");
             pdf.Obj(26, "<</Nums [0 <</S /D /P (MARKERLABEL)>>]>>");
             pdf.Obj(27, "<</Dest1 [3 0 R /Fit]>>");
         }, pageExtra: "/Annots [22 0 R 23 0 R]",
-        catalogExtra: "/Outlines 20 0 R /StructTreeRoot 24 0 R /PageLabels 26 0 R /Dests 27 0 R /Lang (MARKERLANG) /AcroForm <</Fields [23 0 R]>> /OCProperties <</OCGs [6 0 R] /D <</Order [6 0 R]>>>>")));
+        catalogExtra: "/Outlines 20 0 R /StructTreeRoot 24 0 R /PageLabels 26 0 R /Dests 27 0 R /Lang (MARKERLANG) /AcroForm <</Fields [23 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>> /OCProperties <</OCGs [6 0 R] /D <</Order [6 0 R]>>>>")));
         return cases;
     }
 
