@@ -76,9 +76,12 @@ internal sealed class OptimizeFonts(PdfDocument document)
         var tables = new Dictionary<PdfDictionary, List<PdfDictionary>>(ReferenceEqualityComparer.Instance);
         foreach (var dictionary in PdfGraph.AllDictionaries(document))
         {
-            if (document.Dict(dictionary, "Resources") is not { } resources || document.Dict(resources, "Font") is not { } fonts) continue;
-            if (!tables.TryGetValue(fonts, out var owners)) tables[fonts] = owners = [];
-            owners.Add(resources);
+            foreach (string key in new[] { "Resources", "DR" })
+            {
+                if (document.Dict(dictionary, key) is not { } resources || document.Dict(resources, "Font") is not { } fonts) continue;
+                if (!tables.TryGetValue(fonts, out var owners)) tables[fonts] = owners = [];
+                owners.Add(resources);
+            }
         }
         var listed = new Dictionary<PdfDictionary, List<PdfDictionary>>(ReferenceEqualityComparer.Instance);
         void List(PdfDictionary font, List<PdfDictionary> owners)
@@ -140,7 +143,10 @@ internal sealed class OptimizeFonts(PdfDocument document)
         foreach (var dictionary in program.Fonts)
         {
             uses.Codes.TryGetValue(dictionary, out var codes);
-            if (document.Name(dictionary, "Subtype") == "Type0") Composite(dictionary, codes ?? [], glyphs);
+            if (document.Name(dictionary, "Subtype") == "Type0")
+            {
+                if (!Composite(dictionary, codes ?? [], glyphs)) return false;
+            }
             else Simple(dictionary, font, codes ?? [], glyphs);
         }
         var trimmed = TrueTypeTrim.Trim(data, glyphs);
@@ -154,15 +160,22 @@ internal sealed class OptimizeFonts(PdfDocument document)
         return true;
     }
 
-    private void Composite(PdfDictionary font, HashSet<int> cids, HashSet<int> glyphs)
+    private bool Composite(PdfDictionary font, HashSet<int> cids, HashSet<int> glyphs)
     {
         var descendant = (PdfDictionary)document.Resolve(document.Array(font, "DescendantFonts")!.Items[0])!;
-        byte[]? map = document.Resolve(descendant["CIDToGIDMap"]) is PdfStream s ? SafeData(s) : null;
+        byte[]? map = null;
+        if (document.Resolve(descendant["CIDToGIDMap"]) is PdfStream s)
+        {
+            map = SafeData(s);
+            // A map that is there but cannot be read leaves no way to tell which glyphs the codes stand for.
+            if (map is null) return false;
+        }
         foreach (int cid in cids)
         {
             if (map is null) glyphs.Add(cid);
             else if (2 * cid + 1 < map.Length) glyphs.Add(map[2 * cid] << 8 | map[2 * cid + 1]);
         }
+        return true;
     }
 
     private byte[]? SafeData(PdfStream stream)

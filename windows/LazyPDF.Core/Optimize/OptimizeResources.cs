@@ -34,22 +34,39 @@ internal sealed class OptimizeResources(PdfDocument document)
         foreach (var (_, value) in PdfGraph.Objects(document))
         {
             if (value is not PdfStream stream || document.Dict(stream.Dictionary, "Resources") is not { } resources) continue;
-            if (document.Name(stream.Dictionary, "Subtype") != "Form" && document.Integer(stream.Dictionary, "PatternType") != 1) continue;
+            if (!OptimizeWalk.IsForm(document, stream)) continue;
             CollectStream(stream, resources, UsageOf(resources));
         }
-        int removed = 0;
+        // Resources nobody here reads (a form's /DR, a field's or annotation's own) may be used by what they say; they and every
+        // table they share with another dictionary are left whole.
+        foreach (var dictionary in PdfGraph.AllDictionaries(document))
+        {
+            foreach (string key in new[] { "Resources", "DR" })
+            {
+                if (document.Dict(dictionary, key) is { } held && !_usage.ContainsKey(held)) UsageOf(held).Unsafe = true;
+            }
+        }
+        // A table can be listed by several resource dictionaries; it keeps what any of them uses, and stays whole if one is unsafe.
+        var tables = new Dictionary<PdfDictionary, (HashSet<string> Keep, bool Unsafe, string Category)>(ReferenceEqualityComparer.Instance);
         foreach (var (resources, usage) in _usage)
         {
-            if (usage.Unsafe) continue;
             foreach (string category in Categories)
             {
-                if (document.Dict(resources, category) is not { } entries) continue;
-                foreach (var (name, _) in entries.Entries.ToArray())
-                {
-                    if (usage.Names[category].Contains(name) || category == "ColorSpace" && name.StartsWith("Default", StringComparison.Ordinal)) continue;
-                    entries.Remove(name);
-                    removed++;
-                }
+                if (document.Dict(resources, category) is not { } table) continue;
+                var entry = tables.TryGetValue(table, out var known) ? known : ([], false, category);
+                entry.Keep.UnionWith(usage.Names[category]);
+                tables[table] = (entry.Keep, entry.Unsafe || usage.Unsafe, category);
+            }
+        }
+        int removed = 0;
+        foreach (var (table, (keep, unsafeTable, category)) in tables)
+        {
+            if (unsafeTable) continue;
+            foreach (var (name, _) in table.Entries.ToArray())
+            {
+                if (keep.Contains(name) || category == "ColorSpace" && name.StartsWith("Default", StringComparison.Ordinal)) continue;
+                table.Remove(name);
+                removed++;
             }
         }
         return removed;
