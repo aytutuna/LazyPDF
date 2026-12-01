@@ -20,10 +20,11 @@ public class OptimizeCorpusGoldenTests
     public void CorpusFilesAreWhatTheBuildersMake()
     {
         if (Environment.GetEnvironmentVariable("LAZYPDF_WRITE_GOLDEN") == "1") return;
+        // Deflate bytes differ between .NET versions, so the files are compared by what they decode to.
         foreach (var (name, file) in OptimizeCorpusGolden.Cases())
         {
             string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "golden", "optimize", "corpus", name + ".pdf");
-            Assert.Equal(File.ReadAllBytes(path), file);
+            Assert.Equal(OptimizeCorpusGolden.Facts(File.ReadAllBytes(path)), OptimizeCorpusGolden.Facts(file));
         }
     }
 }

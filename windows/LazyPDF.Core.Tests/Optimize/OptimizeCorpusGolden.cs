@@ -136,6 +136,62 @@ internal static class OptimizeCorpusGolden
                 pdf.Stream(6, Dictionary(2, 2, "/DeviceGray", extra: "/ACME_Tag (x) /GTS_Keep (y) /LastModified (D:20260101000000Z) /PieceInfo <</App <</Data (p)>>>>"), TestPdf.Deflate([1, 2, 3, 4]));
                 pdf.Obj(7, "<</Type /XObject /Subtype /Image>>");
             }, pageExtra: "/Thumb 6 0 R /PieceInfo <</App <</Data (q)>>>> /ACME_Page (z) /LastModified (D:20260101000000Z)", catalogExtra: "/PieceInfo <</App <</Data (r)>>>> /Co_Private (z) /LastModified (D:20260101000000Z)")));
+
+        void Helvetica(TestPdf pdf, int number = 5) => pdf.Obj(number, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+        // Two pages that inherit one resource dictionary from the page tree: each keeps what the other uses.
+        {
+            var pdf = new TestPdf();
+            pdf.Obj(1, "<</Type /Catalog /Pages 2 0 R>>");
+            pdf.Obj(2, "<</Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 200 200] /Resources <</Font <</F1 5 0 R /F2 6 0 R /F3 7 0 R>> /XObject <</Im1 8 0 R /Im2 8 0 R>>>>>>");
+            pdf.Obj(3, "<</Type /Page /Parent 2 0 R /Contents 9 0 R>>");
+            pdf.Obj(4, "<</Type /Page /Parent 2 0 R /Contents 10 0 R>>");
+            Helvetica(pdf);
+            pdf.Obj(6, "<</Type /Font /Subtype /Type1 /BaseFont /Courier>>");
+            pdf.Obj(7, "<</Type /Font /Subtype /Type1 /BaseFont /Times-Roman>>");
+            pdf.Stream(8, Dictionary(2, 2, "/DeviceGray"), TestPdf.Deflate([1, 2, 3, 4]));
+            pdf.Stream(9, "", "BT /F1 12 Tf 10 100 Td (One) Tj ET q 10 0 0 10 0 0 cm /Im1 Do Q");
+            pdf.Stream(10, "", "BT /F2 12 Tf 10 100 Td (Two) Tj ET");
+            cases.Add(("inherited", pdf.Finish()));
+        }
+        // The form's default resources share the page's font table.
+        cases.Add(("dr-shared", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Hi) Tj ET", "/Font 8 0 R", pdf =>
+        {
+            Helvetica(pdf);
+            pdf.Obj(6, "<</Type /Font /Subtype /Type1 /BaseFont /Courier>>");
+            pdf.Obj(8, "<</F1 5 0 R /Helv 6 0 R>>");
+        }, catalogExtra: "/AcroForm <</Fields [] /DR <</Font 8 0 R>> /DA (/Helv 0 Tf 0 g)>>")));
+        cases.Add(("appearance-bare", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Hi) Tj ET", "/Font <</F1 5 0 R>>", pdf =>
+        {
+            Helvetica(pdf);
+            pdf.Obj(6, "<</Type /Annot /Subtype /Stamp /Rect [0 0 50 20] /AP <</N 7 0 R>>>>");
+            pdf.Stream(7, "/BBox [0 0 50 20] /Resources <</Font <</F1 5 0 R /F2 5 0 R>>>>", "BT /F1 9 Tf 2 2 Td (x) Tj ET");
+        }, pageExtra: "/Annots [6 0 R]")));
+        // A Type 3 font runs its glyphs in resources of its own.
+        cases.Add(("type3", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (a) Tj ET", "/Font <</F1 5 0 R /F2 6 0 R>> /ExtGState <</G1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [0.1 0 0 0.1 0 0] /CharProcs <</a 7 0 R>> /Encoding <</Type /Encoding /Differences [97 /a]>> /FirstChar 97 /LastChar 97 /Widths [10] /Resources <</XObject <</Im1 9 0 R /Im2 9 0 R>>>>>>");
+            Helvetica(pdf, 6);
+            pdf.Stream(7, "", "10 0 0 0 10 10 d1 q 10 0 0 10 0 0 cm /Im1 Do Q");
+            pdf.Obj(8, "<</Type /ExtGState /CA 0.5>>");
+            pdf.Stream(9, Dictionary(300, 300, "/DeviceGray"), TestPdf.Deflate(Blocks(300, 300, 20)));
+        })));
+        // Three pages, a picture shared between two at different sizes (the larger use decides) and one used once.
+        {
+            var pdf = new TestPdf();
+            pdf.Obj(1, "<</Type /Catalog /Pages 2 0 R>>");
+            pdf.Obj(2, "<</Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 200 200]>>");
+            pdf.Obj(3, "<</Type /Page /Parent 2 0 R /Contents 6 0 R /Resources <</XObject <</Im1 9 0 R>> /Font <</F1 8 0 R>>>>>>");
+            pdf.Obj(4, "<</Type /Page /Parent 2 0 R /Contents 7 0 R /Resources <</XObject <</Im1 9 0 R /Im2 10 0 R>> /Font <</F1 8 0 R /F2 8 0 R>>>>>>");
+            pdf.Obj(5, "<</Type /Page /Parent 2 0 R /Contents [11 0 R 12 0 R] /Resources <</XObject <</Im2 10 0 R>>>>>>");
+            pdf.Stream(6, "", "q 100 0 0 100 0 0 cm /Im1 Do Q BT /F1 12 Tf 10 100 Td (A) Tj ET");
+            pdf.Stream(7, "", "q 50 0 0 50 0 0 cm /Im1 Do Q q 200 0 0 150 0 0 cm /Im2 Do Q BT /F2 12 Tf 10 100 Td (B) Tj ET");
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(9, Dictionary(400, 400, "/DeviceRGB"), TestPdf.Deflate(OptimizeKit.Gradient(400, 400, 3)));
+            pdf.Stream(10, Dictionary(300, 300, "/DeviceRGB"), TestPdf.Deflate(OptimizeKit.Gradient(300, 300, 3)));
+            pdf.Stream(11, "", "q 100 0 0 100 0 0 cm");
+            pdf.Stream(12, "", "/Im2 Do Q");
+            cases.Add(("multipage", pdf.Finish()));
+        }
         return cases;
     }
 
@@ -168,49 +224,83 @@ internal static class OptimizeCorpusGolden
         return $"{d.Integer(dict, "Width")}x{d.Integer(dict, "Height")} bpc{d.Integer(dict, "BitsPerComponent")} {Spell(d, dict["ColorSpace"]).Split(' ')[0]} {Spell(d, dict["Filter"])} {data}";
     }
 
+    private static byte[] Contents(PdfDocument d, PdfPage page)
+    {
+        var all = new List<byte>();
+        var contents = d.Resolve(page.Dictionary["Contents"]);
+        foreach (var item in contents is PdfArray list ? list.Items : [contents ?? PdfNull.Instance])
+        {
+            if (d.Resolve(item) is not PdfStream part) continue;
+            all.AddRange(d.Data(part));
+            all.Add((byte)'\n');
+        }
+        return [.. all];
+    }
+
     public static IEnumerable<string> Facts(byte[] file)
     {
         using var d = PdfDocument.Open(file);
-        var resources = d.Pages[0].Resources;
-        foreach (string category in Categories)
+        yield return $"pages {d.Pages.Count}";
+        for (int index = 0; index < d.Pages.Count; index++)
         {
-            var table = d.Dict(resources, category);
-            if (table is null || table.Count == 0) continue;
-            yield return $"res {category} {string.Join(",", table.Entries.Select(e => e.Key).Order(StringComparer.Ordinal))}";
-        }
-        foreach (var (name, value) in Sorted(d.Dict(resources, "XObject")))
-        {
-            if (d.Resolve(value) is not PdfStream stream) continue;
-            if (d.Name(stream.Dictionary, "Subtype") == "Image")
+            string at = $"p{index} ";
+            var page = d.Pages[index];
+            var resources = page.Resources;
+            yield return $"{at}contents {Sha(Contents(d, page))}";
+            foreach (string category in Categories)
             {
-                yield return $"image {name} {ImageFacts(d, stream)}";
-                if (d.Resolve(stream.Dictionary["SMask"]) is PdfStream mask) yield return $"mask {name} {ImageFacts(d, mask)}";
+                var table = d.Dict(resources, category);
+                if (table is null || table.Count == 0) continue;
+                yield return $"{at}res {category} {string.Join(",", table.Entries.Select(e => e.Key).Order(StringComparer.Ordinal))}";
             }
-            else
+            foreach (var (name, value) in Sorted(d.Dict(resources, "XObject")))
             {
-                yield return $"form {name} {Sha(d.Data(stream))}";
-                foreach (var (inner, innerValue) in Sorted(d.Dict(d.Dict(stream.Dictionary, "Resources"), "XObject")))
+                if (d.Resolve(value) is not PdfStream stream) continue;
+                if (d.Name(stream.Dictionary, "Subtype") == "Image")
                 {
-                    if (d.Resolve(innerValue) is PdfStream image) yield return $"formimage {inner} {ImageFacts(d, image)}";
+                    yield return $"{at}image {name} {ImageFacts(d, stream)}";
+                    if (d.Resolve(stream.Dictionary["SMask"]) is PdfStream mask) yield return $"{at}mask {name} {ImageFacts(d, mask)}";
+                }
+                else
+                {
+                    yield return $"{at}form {name} {Sha(d.Data(stream))}";
+                    foreach (var (inner, innerValue) in Sorted(d.Dict(d.Dict(stream.Dictionary, "Resources"), "XObject")))
+                    {
+                        if (d.Resolve(innerValue) is PdfStream image) yield return $"{at}formimage {inner} {ImageFacts(d, image)}";
+                    }
                 }
             }
-        }
-        foreach (var (name, value) in Sorted(d.Dict(resources, "Font")))
-        {
-            if (d.Resolve(value) is not PdfDictionary font) continue;
-            var holder = d.Name(font, "Subtype") == "Type0" ? d.Resolve(d.Array(font, "DescendantFonts")?.Items.FirstOrDefault()) as PdfDictionary : font;
-            var program = d.Stream(d.Dict(holder, "FontDescriptor"), "FontFile2");
-            string detail = "";
-            if (program is not null)
+            foreach (var (name, value) in Sorted(d.Dict(resources, "Font")))
             {
-                var bytes = d.Data(program);
-                detail = $" program {bytes.Length} {Sha(bytes)} length1 {d.Integer(program.Dictionary, "Length1")}";
+                if (d.Resolve(value) is not PdfDictionary font) continue;
+                var holder = d.Name(font, "Subtype") == "Type0" ? d.Resolve(d.Array(font, "DescendantFonts")?.Items.FirstOrDefault()) as PdfDictionary : font;
+                var program = d.Stream(d.Dict(holder, "FontDescriptor"), "FontFile2");
+                string detail = "";
+                if (program is not null)
+                {
+                    var bytes = d.Data(program);
+                    detail = $" program {bytes.Length} {Sha(bytes)} length1 {d.Integer(program.Dictionary, "Length1")}";
+                }
+                if (d.Name(font, "Subtype") == "Type3")
+                {
+                    var own = d.Dict(font, "Resources");
+                    detail = $" type3 {string.Join(",", Sorted(d.Dict(own, "XObject")).Select(e => e.Key))}";
+                }
+                yield return $"{at}font {name} {d.Name(font, "BaseFont")}{detail}";
             }
-            yield return $"font {name} {d.Name(font, "BaseFont")}{detail}";
+            yield return $"{at}page Thumb={page.Dictionary.ContainsKey("Thumb")} PieceInfo={page.Dictionary.ContainsKey("PieceInfo")} Private={page.Dictionary.Entries.Count(e => e.Key.StartsWith("ACME_"))}";
+            foreach (var item in d.Array(page.Dictionary, "Annots")?.Items ?? [])
+            {
+                if (d.Resolve(item) is not PdfDictionary annotation) continue;
+                string appearance = "-";
+                if (d.Resolve(d.Dict(annotation, "AP")?["N"]) is PdfStream form)
+                    appearance = $"{Spell(d, form.Dictionary["Filter"])} Font={Names(d, d.Dict(form.Dictionary, "Resources"), "Font")}";
+                yield return $"{at}annot {appearance}";
+            }
         }
-        yield return $"page Thumb={d.Pages[0].Dictionary.ContainsKey("Thumb")} PieceInfo={d.Pages[0].Dictionary.ContainsKey("PieceInfo")} Private={d.Pages[0].Dictionary.Entries.Count(e => e.Key.StartsWith("ACME_"))}";
         yield return $"catalog PieceInfo={d.Catalog.ContainsKey("PieceInfo")} Private={d.Catalog.Entries.Count(e => e.Key.StartsWith("Co_"))} LastModified={d.Catalog.ContainsKey("LastModified")}";
-        yield return $"annots {string.Join(" ", (d.Array(d.Pages[0].Dictionary, "Annots")?.Items ?? []).Select(i => d.Resolve(i) as PdfDictionary).Where(a => a is not null).Select(a => AppearanceFilter(d, a!)))}";
+        var form2 = d.Dict(d.Catalog, "AcroForm");
+        if (form2 is not null) yield return $"dr Font={Names(d, d.Dict(form2, "DR"), "Font")}";
         int streams = 0;
         foreach (int number in d.ObjectNumbers)
         {
@@ -218,6 +308,9 @@ internal static class OptimizeCorpusGolden
         }
         yield return $"objects {streams}";
     }
+
+    private static string Names(PdfDocument d, PdfDictionary? resources, string category) =>
+        string.Join(",", Sorted(d.Dict(resources, category)).Select(e => e.Key));
 
     private static string AppearanceFilter(PdfDocument d, PdfDictionary annotation) =>
         d.Resolve(d.Dict(annotation, "AP")?["N"]) is PdfStream s ? Spell(d, s.Dictionary["Filter"]) : "-";
