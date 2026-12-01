@@ -59,9 +59,6 @@ struct AboutView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(L10n.t("Version {0}", AppInfo.version))
             Text(AppInfo.copyright).foregroundStyle(.secondary)
-            Text(L10n.t("Free. Source available under PolyForm Noncommercial 1.0.0."))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
             HStack(spacing: 16) {
                 if let site = URL(string: AppInfo.site) {
                     Link(((site.host ?? "") + site.path).trimmingCharacters(in: CharacterSet(charactersIn: "/")), destination: site)

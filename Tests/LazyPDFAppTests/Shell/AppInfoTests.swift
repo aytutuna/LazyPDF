@@ -17,11 +17,7 @@ final class AppInfoTests: XCTestCase {
     }
 
     func test_theCopyrightIsTheLicenceLine() {
-        XCTAssertEqual(AppInfo.copyright, "Copyright (c) 2026 Aytu Tuna")
-    }
-
-    func test_theLicenceIsNamed() {
-        XCTAssertEqual(AppInfo.licence, "PolyForm Noncommercial 1.0.0")
+        XCTAssertEqual(AppInfo.copyright, "Copyright (c) 2026 Alazy Inc. All rights reserved.")
     }
 
     func test_theAddressesAreUnderTheSharedSite() {
