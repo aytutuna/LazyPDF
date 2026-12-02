@@ -140,8 +140,20 @@ internal static class SanitizeDetails
             else field["Opt"] = new PdfArray(kept);
             field.Remove("I");
             field.Remove("TI");
+            // The old look of a list box still draws the entries that went.
+            DropAppearances(document, field, 0);
         }
         return count;
+    }
+
+    private static void DropAppearances(PdfDocument document, PdfDictionary field, int depth)
+    {
+        field.Remove("AP");
+        if (depth >= MaxDepth) return;
+        foreach (var kid in document.Array(field, "Kids")?.Items ?? [])
+        {
+            if (document.Resolve(kid) is PdfDictionary widget) DropAppearances(document, widget, depth + 1);
+        }
     }
 
     private static PdfObject? Inherited(PdfDocument document, PdfDictionary field, string key)
@@ -192,7 +204,7 @@ internal static class SanitizeDetails
         return 1;
     }
 
-    /// <summary>Calls every layer "Layer 1", "Layer 2" and so on in the order of /OCGs, and takes the names, creators and group labels out of the configurations.</summary>
+    /// <summary>Calls every layer "Layer 1", "Layer 2" and so on in the order of /OCGs, takes the user names and creators out of their /Usage, and the names, creators and group labels out of the configurations.</summary>
     public static int LayerNames(PdfDocument document, bool remove)
     {
         int count = 0;
@@ -202,6 +214,16 @@ internal static class SanitizeDetails
         {
             if (document.Resolve(item) is not PdfDictionary group) continue;
             string generic = "Layer " + ++number;
+            // The names a layer carries in its usage: who it is for and who made it.
+            if (document.Dict(group, "Usage") is { } usage)
+            {
+                foreach (var (part, key) in new[] { ("User", "Name"), ("CreatorInfo", "Creator") })
+                {
+                    if (document.Dict(usage, part) is not { } details || !details.ContainsKey(key)) continue;
+                    count++;
+                    if (remove) details.Remove(key);
+                }
+            }
             if (document.Resolve(group["Name"]) is PdfString current && PdfText.Decode(current.Bytes) == generic) continue;
             count++;
             if (remove) group["Name"] = PdfText.ToObject(generic);

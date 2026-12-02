@@ -96,6 +96,8 @@ public sealed class PdfSanitizer(PdfDocument document)
         found[SanitizeItem.ExternalLinks] = actions.Uri;
         found[SanitizeItem.EmbeddedFiles] = SanitizeData.EmbeddedFiles(working, o.EmbeddedFiles);
         found[SanitizeItem.Comments] = SanitizeData.Comments(working, o.Comments);
+        // The choices a field holds are judged by what it holds now, so they go before form data is reset.
+        found[SanitizeItem.FormHints] = SanitizeDetails.FormHints(working, o.FormHints);
         found[SanitizeItem.FormData] = SanitizeData.FormData(working, o.FormData);
         found[SanitizeItem.Metadata] = SanitizeData.Metadata(working, o.Metadata);
         found[SanitizeItem.PieceInfo] = SanitizeData.PieceInfo(working, o.PieceInfo);
@@ -112,7 +114,6 @@ public sealed class PdfSanitizer(PdfDocument document)
         {
             found[SanitizeItem.AltText] = 0;
         }
-        found[SanitizeItem.FormHints] = SanitizeDetails.FormHints(working, o.FormHints);
         found[SanitizeItem.PageLabels] = SanitizeDetails.PageLabels(working, o.PageLabels);
         found[SanitizeItem.LayerNames] = SanitizeDetails.LayerNames(working, o.LayerNames);
         found[SanitizeItem.PreviousVersions] = Math.Max(0, document.SectionOffsets.Count - (document.WasLinearized ? 2 : 1));
