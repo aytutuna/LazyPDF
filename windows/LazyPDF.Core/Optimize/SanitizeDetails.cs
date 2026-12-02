@@ -118,23 +118,35 @@ internal static class SanitizeDetails
     }
 
     /// <summary>Takes /TU (tooltips) out of every field, and the choices of a choice field that it does not hold now.</summary>
-    public static int FormHints(PdfDocument document, bool remove)
+    // Returns what the file holds and how much of it went. With the form data going too, a list cut to the held value would give
+    // that value away as its only entry, so lists stay whole (the full list tells nothing) and only their selection marks go.
+    public static (int Found, int Removed) FormHints(PdfDocument document, bool remove, bool formDataGoes)
     {
-        int count = 0;
+        int count = 0, gone = 0;
         foreach (var field in PdfGraph.AllDictionaries(document))
         {
             if (field.ContainsKey("TU"))
             {
                 count++;
-                if (remove) field.Remove("TU");
+                if (remove)
+                {
+                    gone++;
+                    field.Remove("TU");
+                }
             }
             if (!field.ContainsKey("Opt") || Inherited(document, field, "FT") is not PdfName { Value: "Ch" }) continue;
             if (document.Array(field, "Opt") is not { } options) continue;
+            if (formDataGoes && remove)
+            {
+                field.Remove("I");
+                field.Remove("TI");
+            }
             var held = Held(document, field);
             var kept = options.Items.Where(o => held.Contains(Export(document, o))).ToList();
             if (kept.Count == options.Items.Count) continue;
             count++;
-            if (!remove) continue;
+            if (!remove || formDataGoes) continue;
+            gone++;
             // What the field shows now stays in the list; the indices of the selected entries and the top entry no longer mean anything.
             if (kept.Count == 0) field.Remove("Opt");
             else field["Opt"] = new PdfArray(kept);
@@ -143,7 +155,7 @@ internal static class SanitizeDetails
             // The old look of a list box still draws the entries that went.
             DropAppearances(document, field, 0);
         }
-        return count;
+        return (count, gone);
     }
 
     private static void DropAppearances(PdfDocument document, PdfDictionary field, int depth)

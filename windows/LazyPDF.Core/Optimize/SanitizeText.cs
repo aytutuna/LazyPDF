@@ -191,6 +191,7 @@ internal sealed class SanitizeText(PdfDocument document)
             scans.Add((scan, cut, (document.Array(page.Dictionary, "Annots")?.Items.Count ?? 0) > 0));
         }
         bool complete = scans.All(s => !s.Scan.Capped && !s.Cut) && !PdfGraph.AllDictionaries(document).Any(d => document.Name(d, "Subtype") == "Type3");
+        var unwalked = UnwalkedForms();
         for (int index = 0; index < scans.Count; index++)
         {
             var (scan, cut, annotated) = scans[index];
@@ -198,7 +199,7 @@ internal sealed class SanitizeText(PdfDocument document)
             foreach (var group in Shows(scan.Glyphs))
             {
                 var (form, op) = ((PdfStream?, int))group[0].Run;
-                bool removable = form is null ? pageOk : complete;
+                bool removable = form is null ? pageOk : complete && !unwalked.Contains(form);
                 double distance = 0, scale = 0;
                 foreach (var glyph in group)
                 {
@@ -214,6 +215,46 @@ internal sealed class SanitizeText(PdfDocument document)
             }
         }
         return runs;
+    }
+
+    // The forms an annotation keeps for a look that is not shown (its down and rollover looks, the other states) are never walked,
+    // and neither are the forms they draw.
+    private HashSet<PdfStream> UnwalkedForms()
+    {
+        var found = new HashSet<PdfStream>();
+        var queue = new Queue<PdfStream>();
+        void Add(PdfObject? value)
+        {
+            if (document.Resolve(value) is PdfStream form && found.Add(form)) queue.Enqueue(form);
+        }
+        foreach (var annotation in PdfGraph.AllDictionaries(document))
+        {
+            if (document.Dict(annotation, "AP") is not { } looks) continue;
+            var shown = document.Resolve(looks["N"]);
+            if (shown is PdfDictionary states && document.Name(annotation, "AS") is { } state) shown = document.Resolve(states[state]);
+            foreach (var (_, value) in looks.Entries.ToList())
+            {
+                var entry = document.Resolve(value);
+                if (entry is PdfDictionary many)
+                {
+                    foreach (var (_, member) in many.Entries.ToList())
+                    {
+                        if (!ReferenceEquals(document.Resolve(member), shown)) Add(member);
+                    }
+                }
+                else if (!ReferenceEquals(entry, shown))
+                {
+                    Add(entry);
+                }
+            }
+        }
+        while (queue.Count > 0)
+        {
+            var form = queue.Dequeue();
+            if (document.Dict(document.Dict(form.Dictionary, "Resources"), "XObject") is not { } drawn) continue;
+            foreach (var (_, value) in drawn.Entries.ToList()) Add(value);
+        }
+        return found;
     }
 
     private static bool Certain(Scan scan, Glyph glyph, bool annotated)

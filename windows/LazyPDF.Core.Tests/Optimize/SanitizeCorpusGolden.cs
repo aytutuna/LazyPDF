@@ -355,6 +355,15 @@ internal static class SanitizeCorpusGolden
             pdf.Stream(23, "/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources <</Font <</Helv 8 0 R>>>>", "/Tx BMC BT /Helv 10 Tf 2 30 Td (One) Tj 0 -12 Td (MARKERLISTSHOWN) Tj ET EMC");
         }, pageExtra: "/Annots [21 0 R 22 0 R 24 0 R]",
         catalogExtra: "/AcroForm <</Fields [21 0 R 22 0 R 24 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>>")));
+        // The held value is the marker: with the form data removed the lists stay whole, with it kept they are cut to it.
+        cases.Add(("opt-form-held", OptimizeKit.Build("BT /F1 12 Tf 10 190 Td (Held) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(21, "<</Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (combo) /TU (MARKERHELDTIP) /Opt [(Red) (MARKERHELDCOMBO) (Blue)] /V (MARKERHELDCOMBO) /I [1] /TI 1 /Rect [0 0 100 20] /P 3 0 R>>");
+            pdf.Obj(22, "<</Type /Annot /Subtype /Widget /FT /Ch /T (list) /Opt [(One) (MARKERHELDLIST) (Two)] /V [(MARKERHELDLIST)] /I [1] /Rect [0 30 100 80] /P 3 0 R /AP <</N 23 0 R>>>>");
+            pdf.Stream(23, "/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources <</Font <</Helv 8 0 R>>>>", "/Tx BMC BT /Helv 10 Tf 2 30 Td (MARKERHELDLIST) Tj ET EMC");
+        }, pageExtra: "/Annots [21 0 R 22 0 R]",
+        catalogExtra: "/AcroForm <</Fields [21 0 R 22 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>>")));
         cases.Add(("opt-usage", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Usage) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
         {
             pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
@@ -418,6 +427,13 @@ internal static class SanitizeCorpusGolden
             pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 50 100 Td (MARKERFORMAP) Tj ET");
             pdf.Obj(20, "<</Type /Annot /Subtype /Stamp /Rect [0 0 200 200] /F 4 /AP <</N 10 0 R>>>>");
         }, "/Annots [20 0 R]")));
+        // The form is under the picture on the page, and also the look of a pressed button, which is never walked.
+        cases.Add(("hid-form-look", Keep("/Fm0 Do q 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R /Fm0 10 0 R>>", pdf =>
+        {
+            pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 50 100 Td (MARKERFORMLOOK) Tj ET");
+            pdf.Stream(11, "/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "0 0 40 20 re S");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (go) /Rect [0 0 40 20] /P 3 0 R /F 4 /AP <</N 11 0 R /D 10 0 R>>>>");
+        }, "/Annots [20 0 R]", "/AcroForm <</Fields [20 0 R]>>")));
         cases.Add(("hid-spacing", Keep("BT /F1 10 Tf 2 Tc 3 Tw 80 Tz 10 50 Td 1 1 1 rg [(A B) -120 (C)] TJ 0 g (MARKERAFTER) Tj ET", "")));
         {
             // More fills than the scan keeps: whether the white text sits on a dark one is no longer known.

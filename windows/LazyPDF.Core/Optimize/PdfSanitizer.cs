@@ -97,7 +97,9 @@ public sealed class PdfSanitizer(PdfDocument document)
         found[SanitizeItem.EmbeddedFiles] = SanitizeData.EmbeddedFiles(working, o.EmbeddedFiles);
         found[SanitizeItem.Comments] = SanitizeData.Comments(working, o.Comments);
         // The choices a field holds are judged by what it holds now, so they go before form data is reset.
-        found[SanitizeItem.FormHints] = SanitizeDetails.FormHints(working, o.FormHints);
+        int hintsFound, hintsGone;
+        (hintsFound, hintsGone) = SanitizeDetails.FormHints(working, o.FormHints, o.FormData);
+        found[SanitizeItem.FormHints] = hintsFound;
         found[SanitizeItem.FormData] = SanitizeData.FormData(working, o.FormData);
         found[SanitizeItem.Metadata] = SanitizeData.Metadata(working, o.Metadata);
         found[SanitizeItem.PieceInfo] = SanitizeData.PieceInfo(working, o.PieceInfo);
@@ -124,6 +126,7 @@ public sealed class PdfSanitizer(PdfDocument document)
             [SanitizeItem.ExternalLinks] = taken.Uri,
         };
         if (o.HiddenText) gone[SanitizeItem.HiddenText] = hiddenRemoved;
+        if (o.FormHints) gone[SanitizeItem.FormHints] = hintsGone;
         return (found, stripped, gone);
     }
 }
