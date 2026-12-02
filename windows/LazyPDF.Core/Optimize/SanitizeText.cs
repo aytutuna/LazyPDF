@@ -183,7 +183,7 @@ internal sealed class SanitizeText(PdfDocument document)
             var scan = new Scan();
             interpreter.Run(page, scan);
             bool cut = interpreter.IsTruncated;
-            foreach (var (form, matrix) in PageAppearances.Of(document, page))
+            foreach (var (form, matrix) in PageAppearances.Of(document, page, shownOnly: true))
             {
                 interpreter.Run(form, scan, matrix);
                 cut |= interpreter.IsTruncated;
