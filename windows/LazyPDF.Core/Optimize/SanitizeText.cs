@@ -10,7 +10,7 @@ internal sealed class SanitizeText(PdfDocument document)
     private const byte Light = 247;
     private const double Legible = 1;
 
-    private readonly record struct Glyph(object Run, PdfRect Bounds, bool White, bool Unseen, int Mode, int Order, double Advance, double Scale, bool Vertical);
+    private readonly record struct Glyph(object Run, PdfRect Bounds, bool White, bool Unseen, int Mode, int Order, double Advance, double Scale, bool Vertical, int Element, int Offset);
 
     private readonly record struct Paint(PdfRect Bounds, bool Light, bool Image, int Order);
 
@@ -34,7 +34,7 @@ internal sealed class SanitizeText(PdfDocument document)
             bool unseen = alpha <= 0 || Math.Max(box.Width, box.Height) < Legible || clip.IsEmpty
                 || box.Right < clip.Left || box.Left > clip.Right || box.Top < clip.Bottom || box.Bottom > clip.Top;
             Glyphs.Add(new Glyph((context.Forms.Count == 0 ? null : context.Forms[^1], context.OperatorIndex), box, white, unseen, state.RenderMode, _order++,
-                glyph.Advance, state.FontSize * state.HorizontalScale, glyph.Font.IsVertical));
+                glyph.Advance, state.FontSize * state.HorizontalScale, glyph.Font.IsVertical, glyph.Element, glyph.Offset));
         }
 
         public override void PaintPath(ContentContext context, PathInfo path)
@@ -117,9 +117,9 @@ internal sealed class SanitizeText(PdfDocument document)
             var scan = new Scan();
             interpreter.Run(page, scan);
             var images = scan.Paints.Where(p => p.Image).ToList();
-            foreach (var group in scan.Glyphs.GroupBy(g => g.Run))
+            foreach (var group in Shows(scan.Glyphs))
             {
-                var (form, op) = ((PdfStream?, int))group.Key;
+                var (form, op) = ((PdfStream?, int))group[0].Run;
                 bool removable = true;
                 double distance = 0, scale = 0;
                 foreach (var glyph in group)
@@ -139,6 +139,25 @@ internal sealed class SanitizeText(PdfDocument document)
             }
         }
         return runs;
+    }
+
+    // The glyphs of each show: one operator's glyphs follow each other, and a form drawn twice shows the same operator twice, so a
+    // run of glyphs ends where the position in the operator's strings does not go on.
+    private static List<List<Glyph>> Shows(List<Glyph> glyphs)
+    {
+        var shows = new List<List<Glyph>>();
+        foreach (var glyph in glyphs)
+        {
+            if (shows.Count > 0 && shows[^1][^1] is var last && Equals(last.Run, glyph.Run) && (glyph.Element, glyph.Offset).CompareTo((last.Element, last.Offset)) > 0)
+            {
+                shows[^1].Add(glyph);
+            }
+            else
+            {
+                shows.Add([glyph]);
+            }
+        }
+        return shows;
     }
 
     /// <summary>Takes the hidden shows out of pages and forms; returns how many went.</summary>

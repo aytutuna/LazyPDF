@@ -66,6 +66,23 @@ public class SanitizeOptionTests
     }
 
     [Fact]
+    public void AFormDrawnTwiceKeepsTheTextAfterItsHiddenShowInPlace()
+    {
+        byte[] file = OptimizeKit.Build("q 1 0 0 1 10 100 cm /Fm0 Do Q q 1 0 0 1 10 40 cm /Fm0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Fm0 10 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 300 50] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 0 0 Td 1 g (MARKERFORM) Tj 0 g (AFTERFORM) Tj ET");
+        });
+        var result = Run(file, new SanitizeOptions { HiddenText = true });
+        Assert.False(OptimizeKit.Everywhere(result.Bytes, "MARKERFORM"));
+        var before = Glyphs(file);
+        var after = Glyphs(result.Bytes);
+        Assert.Equal(before.Count - 2 * "MARKERFORM".Length, after.Count);
+        Assert.Equal(before.Skip(10).Take(9).Select(g => g.Left), after.Take(9).Select(g => g.Left));
+        Assert.Equal(before.Skip(29).Take(9).Select(g => g.Left), after.Skip(9).Take(9).Select(g => g.Left));
+    }
+
+    [Fact]
     public void TextThatIsOnlyPartlyHiddenOrHiddenInOnlyOnePlaceStays()
     {
         // Half of the first show is under a picture; the form is white on blank on page 1 and on black on page 2.
