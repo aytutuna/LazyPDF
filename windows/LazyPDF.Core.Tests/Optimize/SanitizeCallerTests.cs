@@ -130,4 +130,85 @@ public class SanitizeCallerTests
         using var document = PdfDocument.Open(file);
         Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
     }
+
+    private const string Layer = "/OCProperties <</OCGs [5 0 R] /D <</OFF [5 0 R]>>>>";
+
+    private static byte[] Layered(string content, string resources, Action<TestPdf> more, string pageExtra = "") =>
+        OptimizeKit.Build(content, resources, pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (Hidden)>>");
+            more(pdf);
+        }, pageExtra: pageExtra, catalogExtra: Layer);
+
+    [Fact]
+    public void ASoftMaskGroupRunsInTheResourcesOfThePageThatSetsIt()
+    {
+        byte[] file = Layered("/GS0 gs 0 0 10 10 re f", "/Properties <</oc1 5 0 R>> /ExtGState <</GS0 <</Type /ExtGState /SMask <</Type /Mask /S /Luminosity /G 30 0 R>>>>>>",
+            pdf => pdf.Stream(30, "/Type /XObject /Subtype /Form /BBox [0 0 50 50]", "/OC /oc1 BDC BT (MARKERSMASK) Tj ET EMC BT (SMASKKEPT) Tj ET"));
+        var result = Run(file);
+        Assert.False(OptimizeKit.Everywhere(result.Bytes, "MARKERSMASK"));
+        Assert.True(OptimizeKit.Everywhere(result.Bytes, "SMASKKEPT"));
+    }
+
+    [Fact]
+    public void AnIconOfAWidgetRunsInTheResourcesOfThePage()
+    {
+        byte[] file = Layered("BT (page) Tj ET", "/Properties <</oc1 5 0 R>>", pdf =>
+        {
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (go) /Rect [0 0 40 20] /P 3 0 R /MK <</I 31 0 R>>>>");
+            pdf.Stream(31, "/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "/OC /oc1 BDC BT (MARKERICON) Tj ET EMC BT (ICONKEPT) Tj ET");
+        }, "/Annots [20 0 R]");
+        var result = Run(file);
+        Assert.False(OptimizeKit.Everywhere(result.Bytes, "MARKERICON"));
+        Assert.True(OptimizeKit.Everywhere(result.Bytes, "ICONKEPT"));
+    }
+
+    [Fact]
+    public void AGlyphOfAFontNamedByAGraphicsStateRunsInTheResourcesThatListTheState()
+    {
+        byte[] file = Layered("/GS1 gs BT (a) Tj ET q 1 0 0 1 0 0 cm /Im0 Do Q", "/Properties <</oc1 5 0 R>> /XObject <</Im0 12 0 R>> /ExtGState <</GS1 <</Type /ExtGState /Font [16 0 R 12]>>>>", pdf =>
+        {
+            pdf.Obj(16, "<</Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [1 0 0 1 0 0] /CharProcs <</a 21 0 R>> /Encoding <</Type /Encoding /Differences [97 /a]>> /FirstChar 97 /LastChar 97 /Widths [10]>>");
+            pdf.Stream(21, "", "10 0 d0 q 5 0 0 5 0 0 cm /Im0 Do Q MARKERGLYPHTEXT");
+            pdf.Stream(12, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /OC 5 0 R", "H");
+        });
+        var result = Run(file);
+        Assert.False(OptimizeKit.Everywhere(result.Bytes, "5 0 0 5 0 0 cm /Im0 Do"));
+        Assert.True(OptimizeKit.Everywhere(result.Bytes, "MARKERGLYPHTEXT"));
+    }
+
+    [Fact]
+    public void AStreamNobodyUsesIsNeverTakenForVisible()
+    {
+        byte[] file = Layered("BT (page) Tj ET", "/Properties <</oc1 5 0 R>>", pdf =>
+            pdf.Stream(40, "/Type /XObject /Subtype /Form /BBox [0 0 50 50]", "/OC /oc1 BDC BT (MARKERLOST) Tj ET EMC"), "/PieceInfo <</App <</Data 40 0 R>>>>");
+        using var document = PdfDocument.Open(file);
+        Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+    }
+
+    [Fact]
+    public void AScanOfAFileWithAnUnreadableFormStillCountsTheInvisibleText()
+    {
+        byte[] file = OptimizeKit.Build("BT 3 Tr /F1 12 Tf 10 100 Td (MARKEROCR) Tj ET q /Fm0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Fm0 9 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(9, "/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Filter /FlateDecode", "this is not deflate data");
+        });
+        using var document = PdfDocument.Open(file);
+        Assert.Equal(1, SanitizeKit.Count(new PdfSanitizer(document).Scan(), SanitizeItem.InvisibleText));
+        Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions { InvisibleText = true }));
+    }
+
+    [Fact]
+    public void ContentPartsThatInflateStayUnderTheCapHoweverOftenOneIsNamed()
+    {
+        byte[] big = TestPdf.Deflate(new byte[90 << 20]);
+        byte[] file = OptimizeKit.Build("BT (x) Tj ET", "", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (Hidden)>>");
+            pdf.Stream(30, "/Filter /FlateDecode", big);
+        }, contents: "[30 0 R 30 0 R 30 0 R 30 0 R]", catalogExtra: Layer);
+        using var document = PdfDocument.Open(file);
+        Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+    }
 }
