@@ -22,9 +22,15 @@ internal sealed class SanitizeLayers(PdfDocument document)
 
     private enum Verdict { Visible, Hidden, Mixed }
 
+    // The names that mean a hidden layer in some resource dictionary: they decide what happens to a stream nobody is known to use.
+    private readonly HashSet<string> _anywhereProperty = [];
+    private readonly HashSet<string> _anywhereXObject = [];
+
     // Whether the property list or the picture a name stands for is on a hidden layer in every resource dictionary the content runs in.
-    private Verdict NameVerdict(List<PdfDictionary> contexts, string category, string name)
+    private Verdict NameVerdict(List<PdfDictionary> contexts, string category, string name, bool unused)
     {
+        // Content that runs nowhere we know of is never taken for visible: a name that is hidden anywhere stops the run.
+        if (contexts.Count == 0 && unused) return (category == "Properties" ? _anywhereProperty : _anywhereXObject).Contains(name) ? Verdict.Mixed : Verdict.Visible;
         int hidden = 0, visible = 0;
         foreach (var context in contexts)
         {
@@ -39,7 +45,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
     private static PdfReadException Mixed() => PdfReadException.Damaged(
         "Content with no resources of its own is used where the same name means a hidden layer and where it does not, so it could not be cut; nothing was removed.");
 
-    private List<(int From, int To)> Find(byte[] data, List<PdfDictionary> contexts)
+    private List<(int From, int To)> Find(byte[] data, List<PdfDictionary> contexts, bool unused)
     {
         var operations = ContentParser.Parse(data);
         var found = new List<(int, int)>();
@@ -48,7 +54,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
             var op = operations[i];
             if (op.Operator == "BDC" && op.Operands is [PdfName { Value: "OC" }, PdfName property, ..])
             {
-                var verdict = NameVerdict(contexts, "Properties", property.Value);
+                var verdict = NameVerdict(contexts, "Properties", property.Value, unused);
                 if (verdict == Verdict.Mixed) throw Mixed();
                 if (verdict != Verdict.Hidden) continue;
                 found.Add((i, -1));
@@ -62,7 +68,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
             }
             else if (op.Operator == "Do" && op.Operands is [PdfName xobject, ..])
             {
-                var verdict = NameVerdict(contexts, "XObject", xobject.Value);
+                var verdict = NameVerdict(contexts, "XObject", xobject.Value, unused);
                 if (verdict == Verdict.Mixed) throw Mixed();
                 if (verdict == Verdict.Hidden) found.Add((i, i));
             }
@@ -82,6 +88,17 @@ internal sealed class SanitizeLayers(PdfDocument document)
         foreach (string category in new[] { "XObject", "Pattern" })
         {
             foreach (var (_, entry) in document.Dict(context, category)?.Entries ?? []) Call(entry, context);
+        }
+        // A soft mask's group runs in the resources of the content that sets the state, and a font a state names is used by it.
+        foreach (var (_, entry) in document.Dict(context, "ExtGState")?.Entries ?? [])
+        {
+            if (document.Resolve(entry) is not PdfDictionary state) continue;
+            if (document.Dict(state, "SMask") is { } mask) Call(mask["G"], context);
+            if (document.Array(state, "Font")?.Items.FirstOrDefault() is { } stateFont && document.Resolve(stateFont) is PdfDictionary used)
+            {
+                if (!_fontCallers.TryGetValue(used, out var users)) _fontCallers[used] = users = [];
+                users.Add(context);
+            }
         }
         foreach (var (_, entry) in document.Dict(context, "Font")?.Entries ?? [])
         {
@@ -123,12 +140,28 @@ internal sealed class SanitizeLayers(PdfDocument document)
             if (page.Resources is not { } pageResources) continue;
             foreach (var item in document.Array(page.Dictionary, "Annots")?.Items ?? [])
             {
+                // A widget's icons are drawn in the resources of the page too.
+                if (document.Dict(document.Resolve(item) as PdfDictionary, "MK") is { } mark)
+                {
+                    foreach (string key in new[] { "I", "RI", "IX" }) Call(mark[key], pageResources);
+                }
                 if (document.Dict(document.Resolve(item) as PdfDictionary, "AP") is not { } ap) continue;
                 foreach (var (_, value) in ap.Entries)
                 {
                     if (document.Resolve(value) is PdfDictionary states) states.Entries.ToList().ForEach(e => Call(e.Value, pageResources));
                     else Call(value, pageResources);
                 }
+            }
+        }
+        foreach (var context in owners)
+        {
+            foreach (var (name, entry) in document.Dict(context, "Properties")?.Entries ?? [])
+            {
+                if (Hidden(entry)) _anywhereProperty.Add(name);
+            }
+            foreach (var (name, entry) in document.Dict(context, "XObject")?.Entries ?? [])
+            {
+                if (HiddenXObject(entry)) _anywhereXObject.Add(name);
             }
         }
         var glyphProcs = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
@@ -146,7 +179,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
         // Every cut is worked out before anything is written, so that a stream that fails leaves the file as it was.
         foreach (var page in document.Pages)
         {
-            var ranges = Find(SanitizeData.ReadContents(document, page), page.Resources is { } own ? [own] : []);
+            var ranges = Find(SanitizeData.ReadContents(document, page), page.Resources is { } own ? [own] : [], unused: false);
             if (ranges.Count > 0) _cuts[page.Dictionary] = ranges;
         }
         foreach (var (_, value) in PdfGraph.Objects(document))
@@ -162,7 +195,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
                 throw PdfReadException.Damaged("A form, pattern or glyph procedure could not be read, so the hidden layers' content could not be cut out; nothing was removed.");
             }
             var contexts = document.Dict(stream.Dictionary, "Resources") is { } own ? [own] : _callers.GetValueOrDefault(stream) ?? [];
-            var ranges = Find(data, contexts);
+            var ranges = Find(data, contexts, unused: true);
             if (ranges.Count > 0) _cuts[stream] = ranges;
         }
         foreach (var (owner, ranges) in _cuts)

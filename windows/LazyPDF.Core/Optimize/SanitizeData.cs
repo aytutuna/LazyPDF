@@ -16,13 +16,16 @@ internal static class SanitizeData
         var output = new MemoryStream();
         var contents = document.Resolve(page.Dictionary["Contents"]);
         bool first = true;
+        // As in PdfPage.Contents: the parts together may not pass this, however often a stream is named.
+        long room = 256L << 20;
         foreach (var item in contents is PdfArray list ? list.Items : [contents ?? PdfNull.Instance])
         {
             if (document.Resolve(item) is not PdfStream stream) continue;
             byte[] part;
             try
             {
-                part = document.Data(stream);
+                part = document.Data(stream, room);
+                room = Math.Max(0, room - part.Length - 1);
             }
             catch (PdfReadException)
             {

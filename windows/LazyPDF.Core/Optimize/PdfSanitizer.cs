@@ -70,7 +70,8 @@ public sealed class PdfSanitizer(PdfDocument document)
         var (hidden, invisible) = text.Count();
         found[SanitizeItem.HiddenText] = hidden;
         found[SanitizeItem.InvisibleText] = invisible;
-        int stripped = o.InvisibleText && invisible > 0 ? text.Strip() : 0;
+        // A scan only counts: it does not take text out, so a form it cannot read does not stop it.
+        int stripped = strict && o.InvisibleText && invisible > 0 ? text.Strip() : 0;
 
         // A scan only counts: when the layers cannot be cut it still says how many there are.
         try
