@@ -10,7 +10,7 @@ internal sealed class SanitizeText(PdfDocument document)
     private const byte Light = 247;
     private const double Legible = 1;
 
-    private readonly record struct Glyph(object Run, PdfRect Bounds, bool White, bool Unseen, int Mode, int Order);
+    private readonly record struct Glyph(object Run, PdfRect Bounds, bool White, bool Unseen, int Mode, int Order, double Advance, double Scale, bool Vertical);
 
     private readonly record struct Paint(PdfRect Bounds, bool Light, bool Image, int Order);
 
@@ -33,7 +33,8 @@ internal sealed class SanitizeText(PdfDocument document)
             var clip = state.Clip;
             bool unseen = alpha <= 0 || Math.Max(box.Width, box.Height) < Legible || clip.IsEmpty
                 || box.Right < clip.Left || box.Left > clip.Right || box.Top < clip.Bottom || box.Bottom > clip.Top;
-            Glyphs.Add(new Glyph((context.Forms.Count == 0 ? null : context.Forms[^1], context.OperatorIndex), box, white, unseen, state.RenderMode, _order++));
+            Glyphs.Add(new Glyph((context.Forms.Count == 0 ? null : context.Forms[^1], context.OperatorIndex), box, white, unseen, state.RenderMode, _order++,
+                glyph.Advance, state.FontSize * state.HorizontalScale, glyph.Font.IsVertical));
         }
 
         public override void PaintPath(ContentContext context, PathInfo path)
@@ -89,6 +90,114 @@ internal sealed class SanitizeText(PdfDocument document)
             }
         }
         return (hidden.Count, invisible.Count);
+    }
+
+    // The distance a hidden show covered, as the kerning number that moves the text by as much (positive moves left, in thousandths of the size).
+    private static double Distance(double distance, double scale) => Math.Round(-distance * 1000 / scale, 4, MidpointRounding.AwayFromZero);
+
+    // What stands in the place of a hidden show so that the text after it does not move; a TJ also moved by its own numbers.
+    private static string Advance(double n, ContentOperation op)
+    {
+        if (op.Operator == "TJ" && op.Operands is [PdfArray items]) n += items.Items.OfType<PdfNumber>().Sum(i => i.Value);
+        n = Math.Round(n, 4, MidpointRounding.AwayFromZero);
+        return n == 0 || !double.IsFinite(n) ? "" : "[" + n.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "] TJ";
+    }
+
+    /// <summary>
+    /// The shows whose every glyph is hidden: covered by a picture painted later, white where nothing is under it, fully transparent,
+    /// too small to read or outside the page or the clip. A show with one glyph a reader can see stays, as does text in render
+    /// modes 3 and 7, vertical text, and a show in a form that is hidden where it is drawn once and not where it is drawn again.
+    /// </summary>
+    private Dictionary<(PdfStream? Form, int Page, int Operator), double?> HiddenRuns()
+    {
+        var runs = new Dictionary<(PdfStream? Form, int Page, int Operator), double?>();
+        var interpreter = new ContentInterpreter(document);
+        foreach (var page in document.Pages)
+        {
+            var scan = new Scan();
+            interpreter.Run(page, scan);
+            var images = scan.Paints.Where(p => p.Image).ToList();
+            foreach (var group in scan.Glyphs.GroupBy(g => g.Run))
+            {
+                var (form, op) = ((PdfStream?, int))group.Key;
+                bool removable = true;
+                double distance = 0, scale = 0;
+                foreach (var glyph in group)
+                {
+                    var center = (X: (glyph.Bounds.Left + glyph.Bounds.Right) / 2, Y: (glyph.Bounds.Bottom + glyph.Bounds.Top) / 2);
+                    bool covered = images.Any(p => p.Order > glyph.Order && Holds(p.Bounds, glyph.Bounds));
+                    bool blank = !covered && glyph.White && !scan.Paints.Any(p => p.Order < glyph.Order && !p.Light && Contains(p.Bounds, center.X, center.Y));
+                    if (glyph.Mode is 3 or 7 || glyph.Vertical || !(covered || blank || glyph.Unseen) || !(glyph.Scale > 0)) removable = false;
+                    distance += glyph.Advance;
+                    scale = glyph.Scale;
+                }
+                // A show of a page is judged once; a show of a form on every page and every time the form is drawn.
+                var key = (form, form is null ? page.Index : 0, op);
+                double? moved = removable ? Distance(distance, scale) : null;
+                if (!runs.TryGetValue(key, out var known)) runs[key] = moved;
+                else if (known != moved) runs[key] = null;
+            }
+        }
+        return runs;
+    }
+
+    /// <summary>Takes the hidden shows out of pages and forms; returns how many went.</summary>
+    public int StripHidden()
+    {
+        var runs = HiddenRuns().Where(r => r.Value is not null).ToList();
+        int removed = 0;
+        foreach (var group in runs.GroupBy(r => (r.Key.Form, Page: r.Key.Form is null ? r.Key.Page : -1)))
+        {
+            var (form, pageIndex) = group.Key;
+            var page = form is null ? document.Pages[pageIndex] : null;
+            byte[] data;
+            try
+            {
+                data = form is null ? SanitizeData.ReadContents(document, page!) : document.Data(form);
+            }
+            catch (PdfReadException)
+            {
+                throw PdfReadException.Damaged("A form could not be read, so the hidden text could not be removed; nothing was removed.");
+            }
+            var operations = ContentParser.Parse(data);
+            var edits = new List<(ContentOperation Op, string Text)>();
+            foreach (var run in group.OrderBy(r => r.Key.Operator))
+            {
+                if (run.Key.Operator >= operations.Count) continue;
+                var op = operations[run.Key.Operator];
+                var moved = run.Value!.Value;
+                string advance = Advance(moved, op);
+                string text = op.Operator switch
+                {
+                    "'" => advance.Length > 0 ? "T* " + advance : "T*",
+                    "\"" => Replacement(op) + (advance.Length > 0 ? " " + advance : ""),
+                    _ => advance,
+                };
+                edits.Add((op, text));
+            }
+            if (edits.Count == 0) continue;
+            var output = new MemoryStream();
+            int position = 0;
+            foreach (var (op, text) in edits)
+            {
+                output.Write(data, position, op.Start - position);
+                output.Write(System.Text.Encoding.Latin1.GetBytes(text));
+                position = op.End;
+            }
+            output.Write(data, position, data.Length - position);
+            var stream = new PdfStream(new PdfDictionary(), []);
+            if (form is null)
+            {
+                PdfGraph.SetData(stream, output.ToArray());
+                page!.Dictionary["Contents"] = document.Add(stream);
+            }
+            else
+            {
+                PdfGraph.SetData(form, output.ToArray());
+            }
+            removed += edits.Count;
+        }
+        return removed;
     }
 
     private static bool Contains(PdfRect box, double x, double y) => x >= box.Left && x <= box.Right && y >= box.Bottom && y <= box.Top;
