@@ -102,7 +102,7 @@ internal sealed class SanitizeText(PdfDocument document)
         int removed = 0;
         foreach (var page in document.Pages)
         {
-            byte[] data = page.Contents();
+            byte[] data = SanitizeData.ReadContents(document, page);
             if (Rewrite(data) is not { } rebuilt) continue;
             removed += rebuilt.Removed;
             var stream = new PdfStream(new PdfDictionary(), []);
@@ -119,7 +119,7 @@ internal sealed class SanitizeText(PdfDocument document)
             }
             catch (PdfReadException)
             {
-                continue;
+                throw PdfReadException.Damaged("A form could not be read, so the invisible text could not be removed; nothing was removed.");
             }
             if (Rewrite(data) is not { } rebuilt) continue;
             removed += rebuilt.Removed;

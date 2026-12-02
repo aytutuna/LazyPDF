@@ -12,32 +12,45 @@ internal sealed class SanitizeLayers(PdfDocument document)
     // Operation ranges to cut, by the page or form they belong to: (first operation, last operation or -1 for "the matching EMC").
     private readonly Dictionary<object, List<(int From, int To)>> _cuts = new(ReferenceEqualityComparer.Instance);
 
-    private HashSet<string> _anywhereProperty = [];
-    private HashSet<string> _anywhereXObject = [];
+    // The streams each resource dictionary lists, and the fonts it lists: what a stream with no resources of its own runs in.
+    private readonly Dictionary<PdfObject, List<PdfDictionary>> _callers = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<PdfObject, List<PdfDictionary>> _fontCallers = new(ReferenceEqualityComparer.Instance);
 
     private bool Hidden(PdfObject? entry) => document.Resolve(entry) is PdfDictionary group && _visibility.IsHidden(group);
 
     private bool HiddenXObject(PdfObject? entry) => document.Resolve(entry) is PdfStream form && Hidden(form.Dictionary["OC"]);
 
-    // Whether the property list or the picture a name stands for in the stream's own resources is on a hidden layer; a stream with
-    // no resources runs in its caller's, so the name counts when it means a hidden layer anywhere.
-    private bool NameHidden(PdfDictionary? resources, string category, string name)
+    private enum Verdict { Visible, Hidden, Mixed }
+
+    // Whether the property list or the picture a name stands for is on a hidden layer in every resource dictionary the content runs in.
+    private Verdict NameVerdict(List<PdfDictionary> contexts, string category, string name)
     {
-        if (resources is null) return (category == "Properties" ? _anywhereProperty : _anywhereXObject).Contains(name);
-        var table = document.Dict(resources, category);
-        if (table is null || !table.ContainsKey(name)) return false;
-        return category == "Properties" ? Hidden(table[name]) : HiddenXObject(table[name]);
+        int hidden = 0, visible = 0;
+        foreach (var context in contexts)
+        {
+            var table = document.Dict(context, category);
+            bool isHidden = table is not null && table.ContainsKey(name) && (category == "Properties" ? Hidden(table[name]) : HiddenXObject(table[name]));
+            if (isHidden) hidden++;
+            else visible++;
+        }
+        return hidden == 0 ? Verdict.Visible : visible == 0 ? Verdict.Hidden : Verdict.Mixed;
     }
 
-    private List<(int From, int To)> Find(byte[] data, PdfDictionary? resources)
+    private static PdfReadException Mixed() => PdfReadException.Damaged(
+        "Content with no resources of its own is used where the same name means a hidden layer and where it does not, so it could not be cut; nothing was removed.");
+
+    private List<(int From, int To)> Find(byte[] data, List<PdfDictionary> contexts)
     {
         var operations = ContentParser.Parse(data);
         var found = new List<(int, int)>();
         for (int i = 0; i < operations.Count; i++)
         {
             var op = operations[i];
-            if (op.Operator == "BDC" && op.Operands is [PdfName { Value: "OC" }, PdfName property, ..] && NameHidden(resources, "Properties", property.Value))
+            if (op.Operator == "BDC" && op.Operands is [PdfName { Value: "OC" }, PdfName property, ..])
             {
+                var verdict = NameVerdict(contexts, "Properties", property.Value);
+                if (verdict == Verdict.Mixed) throw Mixed();
+                if (verdict != Verdict.Hidden) continue;
                 found.Add((i, -1));
                 int depth = 0;
                 // What is inside goes with it; the next operation to look at follows it.
@@ -47,12 +60,35 @@ internal sealed class SanitizeLayers(PdfDocument document)
                     else if (operations[i].Operator == "EMC" && --depth == 0) break;
                 }
             }
-            else if (op.Operator == "Do" && op.Operands is [PdfName xobject, ..] && NameHidden(resources, "XObject", xobject.Value))
+            else if (op.Operator == "Do" && op.Operands is [PdfName xobject, ..])
             {
-                found.Add((i, i));
+                var verdict = NameVerdict(contexts, "XObject", xobject.Value);
+                if (verdict == Verdict.Mixed) throw Mixed();
+                if (verdict == Verdict.Hidden) found.Add((i, i));
             }
         }
         return found;
+    }
+
+    private void Call(PdfObject? target, PdfDictionary context)
+    {
+        if (document.Resolve(target) is not PdfStream stream) return;
+        if (!_callers.TryGetValue(stream, out var list)) _callers[stream] = list = [];
+        list.Add(context);
+    }
+
+    private void Register(PdfDictionary context)
+    {
+        foreach (string category in new[] { "XObject", "Pattern" })
+        {
+            foreach (var (_, entry) in document.Dict(context, category)?.Entries ?? []) Call(entry, context);
+        }
+        foreach (var (_, entry) in document.Dict(context, "Font")?.Entries ?? [])
+        {
+            if (document.Resolve(entry) is not PdfDictionary font) continue;
+            if (!_fontCallers.TryGetValue(font, out var list)) _fontCallers[font] = list = [];
+            list.Add(context);
+        }
     }
 
     /// <summary>Returns the number of hidden layers; with <paramref name="remove"/> their content and the groups go.</summary>
@@ -62,33 +98,55 @@ internal sealed class SanitizeLayers(PdfDocument document)
         if (hiddenLayers.Count == 0 || !remove) return hiddenLayers.Count;
         _visibility = new LayerVisibility(document);
 
-        var glyphProcs = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        var owners = new List<PdfDictionary>();
+        foreach (var page in document.Pages)
+        {
+            if (page.Resources is { } own) owners.Add(own);
+        }
+        var typeThrees = new List<PdfDictionary>();
+        foreach (var (_, value) in PdfGraph.Objects(document))
+        {
+            if (value is PdfStream form && document.Dict(form.Dictionary, "Resources") is { } formResources) owners.Add(formResources);
+        }
         foreach (var dictionary in PdfGraph.AllDictionaries(document))
         {
-            if (document.Dict(dictionary, "Properties") is { } properties)
+            if (dictionary.ContainsKey("CharProcs")) typeThrees.Add(dictionary);
+        }
+        foreach (var font in typeThrees)
+        {
+            if (document.Dict(font, "Resources") is { } fontResources) owners.Add(fontResources);
+        }
+        foreach (var context in owners) Register(context);
+        // The appearances of an annotation run in the resources of the page that has it.
+        foreach (var page in document.Pages)
+        {
+            if (page.Resources is not { } pageResources) continue;
+            foreach (var item in document.Array(page.Dictionary, "Annots")?.Items ?? [])
             {
-                foreach (var (name, entry) in properties.Entries)
+                if (document.Dict(document.Resolve(item) as PdfDictionary, "AP") is not { } ap) continue;
+                foreach (var (_, value) in ap.Entries)
                 {
-                    if (Hidden(entry)) _anywhereProperty.Add(name);
+                    if (document.Resolve(value) is PdfDictionary states) states.Entries.ToList().ForEach(e => Call(e.Value, pageResources));
+                    else Call(value, pageResources);
                 }
             }
-            if (document.Dict(dictionary, "XObject") is { } xobjects)
+        }
+        var glyphProcs = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        foreach (var font in typeThrees)
+        {
+            var contexts = document.Dict(font, "Resources") is { } fontOwn ? [fontOwn] : _fontCallers.GetValueOrDefault(font) ?? [];
+            foreach (var (_, proc) in document.Dict(font, "CharProcs")?.Entries ?? [])
             {
-                foreach (var (name, entry) in xobjects.Entries)
-                {
-                    if (HiddenXObject(entry)) _anywhereXObject.Add(name);
-                }
-            }
-            foreach (var (_, proc) in document.Dict(dictionary, "CharProcs")?.Entries ?? [])
-            {
-                if (document.Resolve(proc) is PdfStream glyph) glyphProcs.Add(glyph);
+                if (document.Resolve(proc) is not PdfStream glyph) continue;
+                glyphProcs.Add(glyph);
+                foreach (var context in contexts) Call(glyph, context);
             }
         }
 
         // Every cut is worked out before anything is written, so that a stream that fails leaves the file as it was.
         foreach (var page in document.Pages)
         {
-            var ranges = Find(page.Contents(), page.Resources);
+            var ranges = Find(SanitizeData.ReadContents(document, page), page.Resources is { } own ? [own] : []);
             if (ranges.Count > 0) _cuts[page.Dictionary] = ranges;
         }
         foreach (var (_, value) in PdfGraph.Objects(document))
@@ -103,7 +161,8 @@ internal sealed class SanitizeLayers(PdfDocument document)
             {
                 throw PdfReadException.Damaged("A form, pattern or glyph procedure could not be read, so the hidden layers' content could not be cut out; nothing was removed.");
             }
-            var ranges = Find(data, document.Dict(stream.Dictionary, "Resources"));
+            var contexts = document.Dict(stream.Dictionary, "Resources") is { } own ? [own] : _callers.GetValueOrDefault(stream) ?? [];
+            var ranges = Find(data, contexts);
             if (ranges.Count > 0) _cuts[stream] = ranges;
         }
         foreach (var (owner, ranges) in _cuts)
@@ -114,7 +173,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
         // The forms and pictures whose Do went are still named in the resources.
         if (_cuts.Count > 0) new OptimizeResources(document).Run();
         // An annotation draws on a hidden layer itself or through one of its appearances.
-        SanitizeData.RemoveAnnotations(document, a => Hidden(a["OC"]) || AppearanceHidden(a));
+        SanitizeData.RemoveAnnotations(document, AnnotationGoes);
         var numbers = hiddenLayers.Select(l => l.Reference.Number).ToHashSet();
         PdfGraph.Detach(document, numbers);
         if (document.Dict(document.Catalog, "OCProperties") is { } properties2 && (document.Array(properties2, "OCGs")?.Items.Count ?? 0) == 0)
@@ -124,27 +183,62 @@ internal sealed class SanitizeLayers(PdfDocument document)
         return hiddenLayers.Count;
     }
 
-    private bool AppearanceHidden(PdfDictionary annotation)
+    // An annotation goes when it draws on a hidden layer, itself or through the appearance it shows now (/N, or the state of /N that
+    // /AS names); an appearance on a hidden layer that it does not show now is only taken out of its /AP.
+    private bool AnnotationGoes(PdfDictionary annotation)
     {
+        if (Hidden(annotation["OC"])) return true;
         if (document.Dict(annotation, "AP") is not { } ap) return false;
-        foreach (string key in new[] { "N", "D", "R" })
+        string? shown = document.Name(annotation, "AS");
+        var trimmed = new PdfDictionary();
+        bool changed = false;
+        foreach (var (key, value) in ap.Entries)
         {
-            switch (document.Resolve(ap[key]))
+            switch (document.Resolve(value))
             {
-                case PdfStream: 
-                    if (HiddenXObject(ap[key])) return true;
+                case PdfStream:
+                    if (HiddenXObject(value))
+                    {
+                        if (key == "N") return true;
+                        changed = true;
+                    }
+                    else
+                    {
+                        trimmed[key] = value;
+                    }
                     break;
                 case PdfDictionary states:
-                    if (states.Entries.Any(e => HiddenXObject(e.Value))) return true;
+                    var kept = new PdfDictionary();
+                    bool dropped = false;
+                    foreach (var (state, entry) in states.Entries)
+                    {
+                        if (!HiddenXObject(entry))
+                        {
+                            kept[state] = entry;
+                            continue;
+                        }
+                        if (key == "N" && state == shown) return true;
+                        dropped = true;
+                    }
+                    if (!dropped) trimmed[key] = value;
+                    else
+                    {
+                        changed = true;
+                        if (kept.Count > 0 || key == "N") trimmed[key] = kept;
+                    }
+                    break;
+                default:
+                    trimmed[key] = value;
                     break;
             }
         }
+        if (changed) annotation["AP"] = trimmed;
         return false;
     }
 
     private void CutPage(PdfPage page, List<(int From, int To)> ranges)
     {
-        byte[] data = page.Contents();
+        byte[] data = SanitizeData.ReadContents(document, page);
         var stream = new PdfStream(new PdfDictionary(), []);
         PdfGraph.SetData(stream, Remove(data, ranges));
         page.Dictionary["Contents"] = document.Add(stream);

@@ -10,6 +10,31 @@ internal static class SanitizeData
     // Annotations that are the reader's own marks; links, widgets and media belong to the page.
     private static readonly HashSet<string> NotComments = ["Link", "Widget", "Screen", "Movie", "3D", "RichMedia", "PrinterMark", "TrapNet", "Watermark", "FileAttachment"];
 
+    /// <summary>The page's content streams, decoded and joined with a newline; unlike <see cref="PdfPage.Contents"/> a stream that cannot be read is an error and not left out.</summary>
+    internal static byte[] ReadContents(PdfDocument document, PdfPage page)
+    {
+        var output = new MemoryStream();
+        var contents = document.Resolve(page.Dictionary["Contents"]);
+        bool first = true;
+        foreach (var item in contents is PdfArray list ? list.Items : [contents ?? PdfNull.Instance])
+        {
+            if (document.Resolve(item) is not PdfStream stream) continue;
+            byte[] part;
+            try
+            {
+                part = document.Data(stream);
+            }
+            catch (PdfReadException)
+            {
+                throw PdfReadException.Damaged("A content stream of a page could not be read, so nothing was removed.");
+            }
+            if (!first) output.WriteByte((byte)'\n');
+            first = false;
+            output.Write(part);
+        }
+        return output.ToArray();
+    }
+
     public static int EmbeddedFiles(PdfDocument document, bool remove)
     {
         int listed = PdfAttachments.List(document).Count;
