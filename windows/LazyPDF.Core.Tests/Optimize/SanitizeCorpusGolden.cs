@@ -231,13 +231,13 @@ internal static class SanitizeCorpusGolden
             pdf.Obj(22, "<</Type /Filespec /F (MARKERDIR\\351/MARKERNAME\\351.pdf) /UF (MARKERUFDIR\\351\\\\MARKERUFNAME.pdf)>>");
         }, pageExtra: "/Annots [20 0 R 21 0 R]")));
         // Names that two pages use for different things.
-        byte[] TwoPages(string page1, string page2, string content2, Action<TestPdf> more)
+        byte[] TwoPages(string page1, string page2, string content2, Action<TestPdf> more, string fonts2 = "")
         {
             var pdf = new TestPdf();
             pdf.Obj(1, $"<</Type /Catalog /Pages 2 0 R {layerCatalog2}>>");
             pdf.Obj(2, "<</Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 200 200]>>");
             pdf.Obj(3, $"<</Type /Page /Parent 2 0 R /Contents 10 0 R /Resources <</Properties <</oc1 5 0 R>> /XObject <</Im0 12 0 R {page1}>> /Font <</F1 15 0 R>>>>>>");
-            pdf.Obj(4, $"<</Type /Page /Parent 2 0 R /Contents 11 0 R /Resources <</Properties <</oc1 6 0 R>> /XObject <</Im0 13 0 R {page2}>> /Font <</F1 15 0 R>>>>>>");
+            pdf.Obj(4, $"<</Type /Page /Parent 2 0 R /Contents 11 0 R /Resources <</Properties <</oc1 6 0 R>> /XObject <</Im0 13 0 R {page2}>> /Font <</F1 15 0 R {fonts2}>>>>>>");
             pdf.Obj(5, "<</Type /OCG /Name (MARKERHIDDENNAME)>>");
             pdf.Obj(6, "<</Type /OCG /Name (Shown)>>");
             pdf.Stream(10, "", page1.Contains("Fm0") ? "q /Fm0 Do Q /OC /oc1 BDC BT (MARKERPAGEONE) Tj ET EMC q 10 0 0 10 0 0 cm /Im0 Do Q" : "/OC /oc1 BDC BT (MARKERPAGEONE) Tj ET EMC q 10 0 0 10 0 0 cm /Im0 Do Q BT /F1 12 Tf (b) Tj ET");
@@ -256,11 +256,11 @@ internal static class SanitizeCorpusGolden
         cases.Add(("names-mixed", TwoPages("/Fm0 14 0 R", "/Fm0 14 0 R", "q /Fm0 Do Q", pdf =>
             pdf.Stream(14, formDict, "/OC /oc1 BDC BT (MARKERSHAREDFORM) Tj ET EMC"))));
         string type3 = "<</Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [1 0 0 1 0 0] /CharProcs <</a 21 0 R>> /Encoding <</Type /Encoding /Differences [97 /a]>> /FirstChar 97 /LastChar 97 /Widths [10]>>";
-        cases.Add(("names-glyph", System.Text.Encoding.Latin1.GetBytes(System.Text.Encoding.Latin1.GetString(TwoPages("", "", "BT /F2 12 Tf (a) Tj ET", pdf =>
+        cases.Add(("names-glyph", TwoPages("", "", "BT /F2 12 Tf (a) Tj ET", pdf =>
         {
             pdf.Obj(16, type3);
             pdf.Stream(21, "", "10 0 d0 q 5 0 0 5 0 0 cm /Im0 Do Q MARKERGLYPH");
-        })).Replace("/Im0 13 0 R >>", "/Im0 13 0 R >> /Font <</F1 15 0 R /F2 16 0 R>>", StringComparison.Ordinal))));
+        }, "/F2 16 0 R")));
 
         // A chain of direct actions with a script at its end, and a push button with a hidden pressed look.
         string chain = "<</S /JavaScript /JS (MARKERDEEPJS)>>";
@@ -275,6 +275,41 @@ internal static class SanitizeCorpusGolden
             pdf.Stream(21, "/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "BT (BUTTONSHOWN) Tj ET");
             pdf.Stream(22, "/Type /XObject /Subtype /Form /BBox [0 0 40 20] /OC 5 0 R", "BT (MARKERPRESSEDLOOK) Tj ET");
         }, pageExtra: "/Annots [20 0 R]", catalogExtra: "/OCProperties <</OCGs [5 0 R] /D <</OFF [5 0 R]>>>> /AcroForm <</Fields [20 0 R]>>")));
+        // Streams that run in the resources of whatever uses them: a soft mask group, a widget's icon and a glyph of a font a
+        // graphics state names, and one that nobody uses at all.
+        string layerHidden = "/OCProperties <</OCGs [5 0 R] /D <</OFF [5 0 R]>>>>";
+        cases.Add(("smask-group", OptimizeKit.Build("/GS0 gs 0 0 10 10 re f BT /F1 12 Tf (x) Tj ET", "/Font <</F1 8 0 R>> /Properties <</oc1 5 0 R>> /ExtGState <</GS0 <</Type /ExtGState /SMask <</Type /Mask /S /Luminosity /G 30 0 R>>>>>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(30, "/Type /XObject /Subtype /Form /BBox [0 0 50 50]", "/OC /oc1 BDC BT (MARKERSMASK) Tj ET EMC BT (SMASKKEPT) Tj ET");
+        }, catalogExtra: layerHidden)));
+        cases.Add(("mk-icon", OptimizeKit.Build("BT /F1 12 Tf (x) Tj ET", "/Font <</F1 8 0 R>> /Properties <</oc1 5 0 R>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (go) /Rect [0 0 40 20] /P 3 0 R /MK <</I 31 0 R>>>>");
+            pdf.Stream(31, "/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "/OC /oc1 BDC BT (MARKERICON) Tj ET EMC BT (ICONKEPT) Tj ET");
+        }, pageExtra: "/Annots [20 0 R]", catalogExtra: layerHidden + " /AcroForm <</Fields [20 0 R]>>")));
+        cases.Add(("state-font", OptimizeKit.Build("/GS1 gs BT (a) Tj ET q 1 0 0 1 0 0 cm /Im0 Do Q", "/Properties <</oc1 5 0 R>> /XObject <</Im0 12 0 R>> /ExtGState <</GS1 <</Type /ExtGState /Font [16 0 R 12]>>>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Obj(16, "<</Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [1 0 0 1 0 0] /CharProcs <</a 21 0 R>> /Encoding <</Type /Encoding /Differences [97 /a]>> /FirstChar 97 /LastChar 97 /Widths [10]>>");
+            pdf.Stream(21, "", "10 0 d0 q 5 0 0 5 0 0 cm /Im0 Do Q MARKERGLYPHTEXT");
+            pdf.Stream(12, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /OC 5 0 R", "H");
+        }, catalogExtra: layerHidden)));
+        cases.Add(("no-caller", OptimizeKit.Build("BT (page) Tj ET", "/Properties <</oc1 5 0 R>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Stream(40, "/Type /XObject /Subtype /Form /BBox [0 0 50 50]", "/OC /oc1 BDC BT (MARKERLOST) Tj ET EMC");
+        }, catalogExtra: layerHidden + " /PieceInfo <</App <</Data 40 0 R>>>>")));
+        // An OCR file with a form that cannot be read: a scan counts, cleaning up with invisible text taken out stops.
+        cases.Add(("scan-damaged-form", OptimizeKit.Build("BT 3 Tr /F1 12 Tf 10 100 Td (MARKEROCR) Tj ET q /Fm0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Fm0 9 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Stream(9, "/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Filter /FlateDecode", "this is not deflate data");
+        })));
+
         cases.Add(("other", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Other) Tj ET q 20 0 0 20 0 0 cm /Im0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Im0 9 0 R>> /Properties <</L2 6 0 R>>", pdf =>
         {
             pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
