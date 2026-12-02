@@ -65,7 +65,9 @@ public class SanitizeCallerTests
         byte[] file = TwoPages("/Fm0 14 0 R", "/Fm0 14 0 R", "q /Fm0 Do Q", pdf =>
             pdf.Stream(14, Form, "/OC /oc1 BDC BT (SHAREDFORM) Tj ET EMC"));
         using var document = PdfDocument.Open(file);
-        Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+        var error = Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+        Assert.Contains("the same name means a hidden layer and where it does not", error.Message);
+        Assert.DoesNotContain("  ", error.Message);
     }
 
     [Fact]
@@ -183,7 +185,9 @@ public class SanitizeCallerTests
         byte[] file = Layered("BT (page) Tj ET", "/Properties <</oc1 5 0 R>>", pdf =>
             pdf.Stream(40, "/Type /XObject /Subtype /Form /BBox [0 0 50 50]", "/OC /oc1 BDC BT (MARKERLOST) Tj ET EMC"), "/PieceInfo <</App <</Data 40 0 R>>>>");
         using var document = PdfDocument.Open(file);
-        Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+        var error = Assert.Throws<PdfReadException>(() => new PdfSanitizer(document).Run(new SanitizeOptions()));
+        Assert.Contains("no page, form or font is known to use", error.Message);
+        Assert.DoesNotContain("  ", error.Message);
     }
 
     [Fact]

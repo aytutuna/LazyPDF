@@ -43,7 +43,10 @@ internal sealed class SanitizeLayers(PdfDocument document)
     }
 
     private static PdfReadException Mixed() => PdfReadException.Damaged(
-        "Content with no resources of its own is used where the same name means a hidden layer and where it does not, so it could not be cut; nothing was removed.");
+        "A form, pattern or glyph procedure with no resources of its own is used where the same name means a hidden layer and where it does not, so its hidden layers could not be cut out; nothing was removed.");
+
+    private static PdfReadException NoCaller() => PdfReadException.Damaged(
+        "A stream with no resources of its own that no page, form or font is known to use names a hidden layer, so its hidden layers could not be cut out; nothing was removed.");
 
     private List<(int From, int To)> Find(byte[] data, List<PdfDictionary> contexts, bool unused)
     {
@@ -55,7 +58,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
             if (op.Operator == "BDC" && op.Operands is [PdfName { Value: "OC" }, PdfName property, ..])
             {
                 var verdict = NameVerdict(contexts, "Properties", property.Value, unused);
-                if (verdict == Verdict.Mixed) throw Mixed();
+                if (verdict == Verdict.Mixed) throw contexts.Count == 0 ? NoCaller() : Mixed();
                 if (verdict != Verdict.Hidden) continue;
                 found.Add((i, -1));
                 int depth = 0;
@@ -69,7 +72,7 @@ internal sealed class SanitizeLayers(PdfDocument document)
             else if (op.Operator == "Do" && op.Operands is [PdfName xobject, ..])
             {
                 var verdict = NameVerdict(contexts, "XObject", xobject.Value, unused);
-                if (verdict == Verdict.Mixed) throw Mixed();
+                if (verdict == Verdict.Mixed) throw contexts.Count == 0 ? NoCaller() : Mixed();
                 if (verdict == Verdict.Hidden) found.Add((i, i));
             }
         }
