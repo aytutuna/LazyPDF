@@ -180,14 +180,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO
 
   apps-store-toolchain:
-    # The store workflows archive with Xcode 26.6, so both projects are also built with it here, before an upload does it first.
+    # The store workflows archive with Xcode 27.2, so both projects are also built with it here, before an upload does it first.
     needs: macos
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode 26.6
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
       # XcodeGen (MIT) is downloaded here only, pinned to one release and its SHA-256, and never shipped; the projects it
       # writes are not checked in. Source: github.com/yonaskolb/XcodeGen/releases/tag/2.46.0.
       - name: Install XcodeGen

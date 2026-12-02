@@ -28,7 +28,7 @@ jobs:
 
   upload:
     needs: guard
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: appstore
     timeout-minutes: 60
     env:
@@ -48,8 +48,8 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v7
-      - name: Select Xcode 26.6
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
       # Same pinned XcodeGen as the apps job in swift.yml.
       - name: Install XcodeGen
         env:
