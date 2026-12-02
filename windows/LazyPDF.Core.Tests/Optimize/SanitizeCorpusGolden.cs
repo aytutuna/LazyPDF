@@ -177,6 +177,58 @@ internal static class SanitizeCorpusGolden
         catalogExtra: "/Metadata 20 0 R /PieceInfo <</App <</Data (MARKERCATPIECE)>>>> /LastModified (D:20260101000000Z) /SpiderInfo <</X (MARKERSPIDER)>> /Names <</IDS <</Names []>> /URLS <</Names []>>>> /Co_Private (MARKERCATPRIV)")));
 
         // What a sanitizer does not look at: it is here so that the golden shows what stays.
+        // Scripts behind actions that stay, direct ones and ones in an array that is an object of its own.
+        cases.Add(("actions-kept", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Kept) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</S /GoTo /D [3 0 R /Fit] /Next <</S /Named /N /NextPage /Next 22 0 R>>>>");
+            pdf.Obj(22, "<</S /JavaScript /JS (MARKERDIRECTJS) /Next <</S /GoTo /D [3 0 R /Fit] /Next 23 0 R>>>>");
+            pdf.Obj(23, "<</S /JavaScript /JS (MARKERLASTJS)>>");
+            pdf.Obj(30, "<</S /GoTo /D [3 0 R /Fit] /Next 31 0 R>>");
+            pdf.Obj(31, "[32 0 R <</S /Named /N /PrevPage /Next 23 0 R>> 33 0 R]");
+            pdf.Obj(32, "<</S /GoTo /D [3 0 R /Fit] /Next 23 0 R>>");
+            pdf.Obj(33, "<</S /JavaScript /JS (MARKERSECONDJS) /Next <</S /Named /N /LastPage /Next 23 0 R>>>>");
+            pdf.Obj(34, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /A 30 0 R>>");
+        }, pageExtra: "/Annots [34 0 R]", catalogExtra: "/OpenAction 20 0 R")));
+
+        // Hidden content that no page paints, an appearance on a hidden layer, and a file whose form cannot be read.
+        string layerCatalog = "/OCProperties <</OCGs [5 0 R] /D <</OFF [5 0 R]>>>>";
+        cases.Add(("layers-reach", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (FIRSTOP) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Watermark /Rect [0 0 20 20] /AP <</N 21 0 R /D 22 0 R>>>>");
+            pdf.Stream(21, "/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "BT (SHOWN) Tj ET");
+            pdf.Stream(22, "/Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources <</Properties <</L 5 0 R>>>>", "/OC /L BDC BT (MARKERPRESSED) Tj ET EMC BT (PRESSEDSHOWN) Tj ET");
+            pdf.Obj(23, "<</Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [1 0 0 1 0 0] /CharProcs <</a 24 0 R>> /Encoding <</Type /Encoding /Differences [97 /a]>> /FirstChar 97 /LastChar 97 /Widths [10] /Resources <</Properties <</L 5 0 R>>>>>>");
+            pdf.Stream(24, "", "10 0 d0 /OC /L BDC 0 0 5 5 re f EMC MARKERGLYPH");
+            pdf.Obj(25, "<</Type /Annot /Subtype /Watermark /Rect [30 0 50 20] /AP <</N 26 0 R>>>>");
+            pdf.Stream(26, "/Type /XObject /Subtype /Form /BBox [0 0 20 20] /OC 5 0 R", "BT (MARKERHIDDENAPPEARANCE) Tj ET");
+            pdf.Obj(27, "<</Type /Annot /Subtype /Watermark /Rect [60 0 80 20] /AP <</N 28 0 R>>>>");
+            pdf.Stream(28, "/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "BT (KEPTAPPEARANCE) Tj ET");
+        }, pageExtra: "/Annots [20 0 R 25 0 R 27 0 R]", catalogExtra: layerCatalog)));
+        cases.Add(("layers-unreadable", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (FIRSTOP) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(5, "<</Type /OCG /Name (MARKERLAYERNAME)>>");
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Watermark /Rect [0 0 20 20] /AP <</N 21 0 R>>>>");
+            pdf.Stream(21, "/Type /XObject /Subtype /Form /BBox [0 0 20 20] /Filter /FlateDecode", "this is not deflate data");
+        }, pageExtra: "/Annots [20 0 R]", catalogExtra: layerCatalog)));
+
+        // A field with no default appearance, so that nothing can draw its value again, and file names with wide characters.
+        cases.Add(("field-no-default", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Field) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (MARKERFIELDVALUE) /Rect [10 10 150 30] /P 3 0 R /AP <</N 21 0 R>> /AS /N>>");
+            pdf.Stream(21, "/Type /XObject /Subtype /Form /BBox [0 0 140 20]", "BT 2 5 Td (MARKERAPPEARANCE) Tj ET");
+        }, pageExtra: "/Annots [20 0 R]", catalogExtra: "/AcroForm <</Fields [20 0 R]>>")));
+        cases.Add(("wide-paths", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Wide) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Link /Rect [0 0 10 10] /A <</S /Launch /F <FEFF8CC7 6599 002F 5831 544A 002E 0070 0064 0066>>>>>>".Replace(" ", ""));
+            pdf.Obj(21, "<</Type /Annot /Subtype /Link /Rect [10 0 20 10] /A <</S /GoToR /F 22 0 R /D [0 /Fit]>>>>");
+            pdf.Obj(22, "<</Type /Filespec /F (MARKERDIR\\351/MARKERNAME\\351.pdf) /UF (MARKERUFDIR\\351\\\\MARKERUFNAME.pdf)>>");
+        }, pageExtra: "/Annots [20 0 R 21 0 R]")));
         cases.Add(("other", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Other) Tj ET q 20 0 0 20 0 0 cm /Im0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Im0 9 0 R>> /Properties <</L2 6 0 R>>", pdf =>
         {
             pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
@@ -251,7 +303,7 @@ internal static class SanitizeCorpusGolden
         }
         foreach (var field in PdfForm.Read(d).Fields.OrderBy(f => f.Name, StringComparer.Ordinal))
         {
-            yield return $"field {field.Name} {field.Kind} value={field.Value ?? "-"} dv={field.DefaultValue ?? "-"} ap={field.Widgets.Count(w => w.Dictionary.ContainsKey("AP"))}";
+            yield return $"field {field.Name} {field.Kind} value={field.Value ?? "-"} dv={field.DefaultValue ?? "-"}";
         }
         var actions = new List<string>();
         foreach (var dictionary in PdfGraph.AllDictionaries(d))
@@ -293,8 +345,17 @@ internal static class SanitizeCorpusGolden
             foreach (var (label, options) in variants)
             {
                 using var document = PdfDocument.Open(file);
-                var result = new PdfSanitizer(document).Run(options);
                 output.Append("> ").Append(name).Append(' ').Append(label).Append('\n');
+                SanitizeResult result;
+                try
+                {
+                    result = new PdfSanitizer(document).Run(options);
+                }
+                catch (PdfReadException)
+                {
+                    output.Append("< error").Append((char)10);
+                    continue;
+                }
                 output.Append("< removed ").Append(Spell(result.Removed)).Append('\n');
                 output.Append("< kept ").Append(Spell(result.Kept)).Append('\n');
                 foreach (string fact in Facts(result.Bytes, markers)) output.Append("< ").Append(fact).Append('\n');
