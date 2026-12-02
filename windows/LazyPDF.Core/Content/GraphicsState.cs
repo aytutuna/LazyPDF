@@ -140,6 +140,9 @@ public sealed class GraphicsState
     /// <summary>The bounding box of the clipping path, in the space the content started in.</summary>
     public PdfRect Clip { get; internal set; }
 
+    /// <summary>Whether the clipping path is exactly <see cref="Clip"/>: every clip so far was one upright rectangle.</summary>
+    public bool ClipIsExact { get; internal set; } = true;
+
     public PdfColor FillColor { get; internal set; } = PdfColor.Black;
     public PdfColor StrokeColor { get; internal set; } = PdfColor.Black;
 

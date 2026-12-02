@@ -7,6 +7,16 @@ namespace LazyPDF.Core;
 /// </summary>
 public readonly record struct PdfMatrix(double A, double B, double C, double D, double E, double F)
 {
+    /// <summary>Whether a rectangle stays upright under it: no turn or skew, or a quarter turn.</summary>
+    public bool IsUpright
+    {
+        get
+        {
+            double big = Math.Abs(A) + Math.Abs(B) + Math.Abs(C) + Math.Abs(D);
+            return (Math.Abs(B) <= 1e-9 * big && Math.Abs(C) <= 1e-9 * big) || (Math.Abs(A) <= 1e-9 * big && Math.Abs(D) <= 1e-9 * big);
+        }
+    }
+
     public static readonly PdfMatrix Identity = new(1, 0, 0, 1, 0, 0);
 
     public static PdfMatrix Translate(double x, double y) => new(1, 0, 0, 1, x, y);

@@ -83,6 +83,15 @@ public class SanitizeOptionTests
     }
 
     [Fact]
+    public void ARunOfTextPastTheGlyphCapIsNotJudged()
+    {
+        byte[] file = OnePage("BT /F1 1 Tf 1 g 10 100 Td (" + new string('a', 100_001) + ") Tj 0 g (MARKERLATE) Tj ET", _ => { });
+        var result = Run(file, new SanitizeOptions { HiddenText = true });
+        Assert.Equal(0, SanitizeKit.Count(result.Removed, SanitizeItem.HiddenText));
+        Assert.True(OptimizeKit.Everywhere(result.Bytes, "MARKERLATE"));
+    }
+
+    [Fact]
     public void TextThatIsOnlyPartlyHiddenOrHiddenInOnlyOnePlaceStays()
     {
         // Half of the first show is under a picture; the form is white on blank on page 1 and on black on page 2.

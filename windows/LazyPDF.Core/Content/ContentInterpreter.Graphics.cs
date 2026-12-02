@@ -131,9 +131,33 @@ public sealed partial class ContentInterpreter
                 if (fill) WalkPattern(_state.FillColor);
                 if (stroke) WalkPattern(_state.StrokeColor);
             }
-            if (_pendingClip != 0) _state.Clip = _state.Clip.Intersect(bounds);
+            if (_pendingClip != 0)
+            {
+                _state.ClipIsExact = _state.ClipIsExact && IsUprightRectangle(_path);
+                _state.Clip = _state.Clip.Intersect(bounds);
+            }
         }
         ResetPath();
+    }
+
+    // One subpath of four corners (a fifth that closes it is allowed) with every side along an axis.
+    private static bool IsUprightRectangle(List<PathSegment> path)
+    {
+        var corners = new List<(double X, double Y)>();
+        bool closed = false;
+        foreach (var segment in path)
+        {
+            if (segment.Kind == PathSegmentKind.Move && corners.Count == 0 && !closed) corners.Add((segment.X1, segment.Y1));
+            else if (segment.Kind == PathSegmentKind.Line && corners.Count > 0 && !closed) corners.Add((segment.X1, segment.Y1));
+            else if (segment.Kind == PathSegmentKind.Close) closed = true;
+            else return false;
+        }
+        if (corners.Count == 5 && corners[4] == corners[0]) corners.RemoveAt(4);
+        if (corners.Count != 4) return false;
+        static bool Near(double a, double b) => Math.Abs(a - b) <= 1e-6 * (1 + Math.Abs(a));
+        var (p0, p1, p2, p3) = (corners[0], corners[1], corners[2], corners[3]);
+        return (Near(p0.X, p1.X) && Near(p1.Y, p2.Y) && Near(p2.X, p3.X) && Near(p3.Y, p0.Y))
+            || (Near(p0.Y, p1.Y) && Near(p1.X, p2.X) && Near(p2.Y, p3.Y) && Near(p3.X, p0.X));
     }
 
     private PdfRect PathBounds()
