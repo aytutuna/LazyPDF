@@ -2314,8 +2314,8 @@
   <data name="Field not changed" xml:space="preserve">
     <value>Alan değiştirilmedi</value>
   </data>
-  <data name="Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied." xml:space="preserve">
-    <value>Alan ipuçları ve bir seçim listesinde seçilenler dışındaki girdiler. Hiçbir şey seçilmemiş liste boşaltılır.</value>
+  <data name="Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied. If form data is removed too, the lists stay whole, as cutting them would show what was chosen." xml:space="preserve">
+    <value>Alan ipuçları ve bir seçim listesinde seçilenler dışındaki girdiler. Hiçbir şey seçilmemiş liste boşaltılır. Form verileri de kaldırılıyorsa listeler olduğu gibi kalır, çünkü kısaltmak seçileni belli ederdi.</value>
   </data>
   <data name="Field {0}" xml:space="preserve">
     <value>Alan {0}</value>
@@ -3424,8 +3424,8 @@
   <data name="Links to the outside" xml:space="preserve">
     <value>Dışarıya bağlantılar</value>
   </data>
-  <data name="Links to web pages stop working. Off unless you tick it." xml:space="preserve">
-    <value>Web sayfalarına giden bağlantılar çalışmaz olur. İşaretlemezseniz kapalıdır.</value>
+  <data name="Links to web pages stop working." xml:space="preserve">
+    <value>Web sayfalarına giden bağlantılar çalışmaz olur.</value>
   </data>
   <data name="Links without tags or text: {0}{1}. Tag each link and give it text." xml:space="preserve">
     <value>Etiketi ya da metni olmayan bağlantılar: {0}{1}. Her bağlantıyı etiketleyin ve metin verin.</value>
@@ -3616,8 +3616,8 @@
   <data name="Matterhorn {0}, ISO 14289-1 clause {1}" xml:space="preserve">
     <value>Matterhorn {0}, ISO 14289-1 madde {1}</value>
   </data>
-  <data name="May be the text layer of a scan. Off unless you tick it." xml:space="preserve">
-    <value>Bir taramanın metin katmanı olabilir. İşaretlemezseniz kapalıdır.</value>
+  <data name="May be the text layer of a scan." xml:space="preserve">
+    <value>Bir taramanın metin katmanı olabilir.</value>
   </data>
   <data name="Meant for: {0}" xml:space="preserve">
     <value>Kullanım amacı: {0}</value>
@@ -4099,8 +4099,8 @@
   <data name="Note icon" xml:space="preserve">
     <value>Not simgesi</value>
   </data>
-  <data name="Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it." xml:space="preserve">
-    <value>Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları. İşaretlemezseniz kapalıdır.</value>
+  <data name="Notes, highlights, drawings, stamps and text boxes on the pages." xml:space="preserve">
+    <value>Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları.</value>
   </data>
   <data name="Nothing else is wrong. Marking writes the PDF/UA-1 identifier into the file." xml:space="preserve">
     <value>Başka bir sorun yok. İşaretleme, PDF/UA-1 tanımlayıcısını dosyaya yazar.</value>
@@ -8380,8 +8380,8 @@
   <data name="What was found" xml:space="preserve">
     <value>Bulunanlar</value>
   </data>
-  <data name="What was typed into the form. Off unless you tick it." xml:space="preserve">
-    <value>Forma yazılanlar. İşaretlemezseniz kapalıdır.</value>
+  <data name="What was typed into the form." xml:space="preserve">
+    <value>Forma yazılanlar.</value>
   </data>
   <data name="What would you like to do?" xml:space="preserve">
     <value>Ne yapmak istersiniz?</value>

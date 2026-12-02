@@ -21,13 +21,13 @@ public sealed class SanitizeRow(SanitizeFinding finding)
     public string Note => Item switch
     {
         SanitizeItem.HiddenText => Loc.T("Text a reader cannot see: white or transparent text, text covered by a picture, and text outside the page. Only text that is certainly hidden is removed."),
-        SanitizeItem.InvisibleText => Loc.T("May be the text layer of a scan. Off unless you tick it."),
-        SanitizeItem.Comments => Loc.T("Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it."),
-        SanitizeItem.FormData => Loc.T("What was typed into the form. Off unless you tick it."),
-        SanitizeItem.ExternalLinks => Loc.T("Links to web pages stop working. Off unless you tick it."),
+        SanitizeItem.InvisibleText => Loc.T("May be the text layer of a scan."),
+        SanitizeItem.Comments => Loc.T("Notes, highlights, drawings, stamps and text boxes on the pages."),
+        SanitizeItem.FormData => Loc.T("What was typed into the form."),
+        SanitizeItem.ExternalLinks => Loc.T("Links to web pages stop working."),
         SanitizeItem.OutlineTitles => Loc.T("Bookmarks stay but lose their titles."),
         SanitizeItem.AltText => Loc.T("Descriptions of pictures and the text a screen reader says in place of the page text."),
-        SanitizeItem.FormHints => Loc.T("Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied."),
+        SanitizeItem.FormHints => Loc.T("Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied. If form data is removed too, the lists stay whole, as cutting them would show what was chosen."),
         SanitizeItem.PageLabels => Loc.T("Page numbers go back to 1, 2, 3."),
         SanitizeItem.LayerNames => Loc.T("Layers are called Layer 1, Layer 2 and so on, and the user and creator names of a layer are removed."),
         SanitizeItem.PreviousVersions or SanitizeItem.Signatures => Loc.T("Always removed."),

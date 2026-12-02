@@ -58,10 +58,10 @@ public struct SanitizeRow: Identifiable, Equatable {
     public var note: String {
         switch item {
         case .hiddenText: return L10n.t("Only reported. Redact removes it.")
-        case .invisibleText: return L10n.t("May be the text layer of a scan. Off unless you tick it.")
-        case .comments: return L10n.t("Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it.")
-        case .formData: return L10n.t("What was typed into the form. Off unless you tick it.")
-        case .externalLinks: return L10n.t("Links to web pages stop working. Off unless you tick it.")
+        case .invisibleText: return L10n.t("May be the text layer of a scan.")
+        case .comments: return L10n.t("Notes, highlights, drawings, stamps and text boxes on the pages.")
+        case .formData: return L10n.t("What was typed into the form.")
+        case .externalLinks: return L10n.t("Links to web pages stop working.")
         case .previousVersions, .signatures: return L10n.t("Always removed.")
         default: return ""
         }

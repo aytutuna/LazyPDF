@@ -45,13 +45,12 @@ public sealed class SanitizeJobTests
     [InlineData(SanitizeItem.Comments)]
     [InlineData(SanitizeItem.FormData)]
     [InlineData(SanitizeItem.ExternalLinks)]
-    public void WhatTheReaderCanSeeStartsOffWithANoteSayingSo(SanitizeItem item)
+    public void WhatTheReaderCanSeeStartsOff(SanitizeItem item)
     {
         var row = new SanitizeRow(new SanitizeFinding(item, 1));
 
         Assert.True(row.CanTick);
         Assert.False(row.IsChecked);
-        Assert.Contains("Off unless you tick it", row.Note);
     }
 
     [Theory]
