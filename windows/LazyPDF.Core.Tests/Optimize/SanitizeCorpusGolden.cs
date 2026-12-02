@@ -345,6 +345,21 @@ internal static class SanitizeCorpusGolden
             pdf.Obj(26, "<</Type /Annot /Subtype /Widget /FT /Btn /Ff 32768 /T (radio) /Opt [(MARKERRADIOONE) (MARKERRADIOTWO)] /V /0 /Rect [110 60 130 80] /P 3 0 R>>");
         }, pageExtra: "/Annots [20 0 R 21 0 R 22 0 R 23 0 R 25 0 R 26 0 R]",
         catalogExtra: "/AcroForm <</Fields [20 0 R 21 0 R 22 0 R 23 0 R 24 0 R 26 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>>")));
+        // A choice list is cut by what its field held before the form data is reset, and a list box stops drawing what went.
+        cases.Add(("opt-form-ap", OptimizeKit.Build("BT /F1 12 Tf 10 190 Td (Lists) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(21, "<</Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (combo) /Opt [(Red) (Green) (MARKERBLUE)] /V (Green) /Rect [0 0 100 20] /P 3 0 R>>");
+            pdf.Obj(22, "<</Type /Annot /Subtype /Widget /FT /Ch /T (list) /Opt [(One) (MARKERLISTTWO)] /V (One) /Rect [0 30 100 80] /P 3 0 R /AP <</N 23 0 R>>>>");
+            pdf.Obj(24, "<</Type /Annot /Subtype /Widget /FT /Ch /T (none) /Opt [(MARKERNOTHELD) (MARKERTOO)] /Rect [0 90 100 120] /P 3 0 R /AP <</N 23 0 R>>>>");
+            pdf.Stream(23, "/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources <</Font <</Helv 8 0 R>>>>", "/Tx BMC BT /Helv 10 Tf 2 30 Td (One) Tj 0 -12 Td (MARKERLISTSHOWN) Tj ET EMC");
+        }, pageExtra: "/Annots [21 0 R 22 0 R 24 0 R]",
+        catalogExtra: "/AcroForm <</Fields [21 0 R 22 0 R 24 0 R] /DA (/Helv 0 Tf 0 g) /DR <</Font <</Helv 8 0 R>>>>>>")));
+        cases.Add(("opt-usage", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Usage) Tj ET", "/Font <</F1 8 0 R>>", pdf =>
+        {
+            pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+            pdf.Obj(5, "<</Type /OCG /Name (Layer 1) /Usage <</User <</Type /Ind /Name (MARKERUSERNAME)>> /CreatorInfo <</Creator (MARKERCREATORNAME) /Subtype /Artwork>>>>>>");
+        }, catalogExtra: "/OCProperties <</OCGs [5 0 R] /D <</Order [5 0 R]>>>>")));
         // Text that cannot be seen next to text that can; the shows after a hidden one keep their place.
         cases.Add(("opt-hidden", System.Text.Encoding.Latin1.GetBytes(System.Text.Encoding.Latin1.GetString(OptimizeKit.Build(
             "BT /F1 12 Tf 10 190 Td (SHOWN) Tj ET " +
@@ -365,6 +380,58 @@ internal static class SanitizeCorpusGolden
                 pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 300 300] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 150 150 Td 1 g (MARKERFORMWHITE) Tj 0 g (FORMAFTER) Tj ET");
                 pdf.Stream(11, "/Type /XObject /Subtype /Form /BBox [0 0 300 300] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 150 120 Td 1 g (MARKERFORMTWO) Tj ET");
             }))))); 
+        // Text that looks hidden to a looser rule and is not: each of these must keep its marker when hidden text is removed.
+        static byte[] Keep(string content, string resources, Action<TestPdf>? more = null, string pageExtra = "", string catalogExtra = "") =>
+            OptimizeKit.Build(content, "/Font <</F1 8 0 R>> " + resources, pdf =>
+            {
+                pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+                pdf.Stream(9, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", "H");
+                more?.Invoke(pdf);
+            }, pageExtra, catalogExtra);
+        static byte[] Picture(string content, string resources, string imageEntries, string catalogExtra = "") =>
+            OptimizeKit.Build(content, "/Font <</F1 8 0 R>> " + resources, pdf =>
+            {
+                pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+                pdf.Stream(9, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 " + imageEntries, "H");
+                pdf.Obj(10, "<</Type /OCG /Name (Secret)>>");
+            }, "", catalogExtra);
+        const string Layers = "/OCProperties <</OCGs [10 0 R] /D <</OFF [10 0 R]>>>>";
+        cases.Add(("hid-cropped", Picture("BT /F1 12 Tf 150 50 Td (MARKERCROPVIS) Tj ET q 0 0 100 200 re W n 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>>", "")));
+        cases.Add(("hid-cropped-shape", Picture("BT /F1 12 Tf 150 50 Td (MARKERSHAPEVIS) Tj ET q 0 0 m 100 0 l 100 200 l 0 200 l h 0 0 m 200 0 l 0 200 l h W n 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>>", "")));
+        cases.Add(("hid-layer-picture", Picture("BT /F1 12 Tf 50 50 Td (MARKERUNDERHIDDEN) Tj ET q 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>>", "/OC 10 0 R", Layers)));
+        cases.Add(("hid-alpha", Picture("BT /F1 12 Tf 50 50 Td (MARKERUNDERALPHA) Tj ET q /G1 gs 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>> /ExtGState <</G1 <</ca 0.3>>>>", "")));
+        cases.Add(("hid-mask", Picture("BT /F1 12 Tf 50 50 Td (MARKERUNDERMASK) Tj ET q 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>>", "/Mask [0 255]")));
+        cases.Add(("hid-multiply", Picture("BT /F1 12 Tf 50 50 Td (MARKERUNDERMULT) Tj ET q /G1 gs 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>> /ExtGState <</G1 <</BM /Multiply>>>>", "")));
+        cases.Add(("hid-clipmode", Picture("q BT 5 Tr /F1 40 Tf 10 50 Td (MARKERCLIP) Tj ET 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R>>", "")));
+        cases.Add(("hid-oc-around", Picture("BT /F1 12 Tf 50 50 Td (MARKERUNDEROC) Tj ET /OC /L1 BDC q 200 0 0 200 0 0 cm /Im0 Do Q EMC", "/XObject <</Im0 9 0 R>> /Properties <</L1 10 0 R>>", "", Layers)));
+        cases.Add(("hid-spot", Keep("/CS0 cs 1 sc BT /F1 12 Tf 50 50 Td (MARKERSPOT) Tj ET",
+            "/ColorSpace <</CS0 [/Separation /Tint /DeviceGray <</FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1>>]>>")));
+        cases.Add(("hid-background", Keep("0 g 0 0 200 200 re f 1 g BT /F1 12 Tf 50 50 Td (MARKERWHITEONDARK) Tj ET", "")));
+        cases.Add(("hid-stroke-background", Keep("0 G 40 w 0 60 m 200 60 l S 1 g BT /F1 12 Tf 50 50 Td (MARKERWHITEONLINE) Tj ET", "")));
+        cases.Add(("hid-annotated", Keep("1 g BT /F1 12 Tf 50 50 Td (MARKERWHITEANNOT) Tj ET", "", pdf =>
+        {
+            pdf.Obj(20, "<</Type /Annot /Subtype /Highlight /Rect [0 40 200 70] /QuadPoints [0 70 200 70 0 40 200 40] /C [0 0 0] /F 4 /AP <</N 21 0 R>>>>");
+            pdf.Stream(21, "/Type /XObject /Subtype /Form /BBox [0 40 200 70]", "0 g 0 40 200 30 re f");
+        }, "/Annots [20 0 R]")));
+        cases.Add(("hid-form-annotation", Keep("/Fm0 Do q 200 0 0 200 0 0 cm /Im0 Do Q", "/XObject <</Im0 9 0 R /Fm0 10 0 R>>", pdf =>
+        {
+            pdf.Stream(10, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources <</Font <</F1 8 0 R>>>>", "BT /F1 12 Tf 50 100 Td (MARKERFORMAP) Tj ET");
+            pdf.Obj(20, "<</Type /Annot /Subtype /Stamp /Rect [0 0 200 200] /F 4 /AP <</N 10 0 R>>>>");
+        }, "/Annots [20 0 R]")));
+        cases.Add(("hid-spacing", Keep("BT /F1 10 Tf 2 Tc 3 Tw 80 Tz 10 50 Td 1 1 1 rg [(A B) -120 (C)] TJ 0 g (MARKERAFTER) Tj ET", "")));
+        {
+            // More fills than the scan keeps: whether the white text sits on a dark one is no longer known.
+            var content = new System.Text.StringBuilder();
+            for (int i = 0; i < 20_001; i++) content.Append($"0 0 0 rg {i % 180} 0 1 1 re f\n");
+            content.Append("0 g 0 0 200 200 re f 1 g BT /F1 12 Tf 50 50 Td (MARKERWHITEONDARKCAP) Tj ET");
+            using var packed = new MemoryStream();
+            using (var z = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true)) z.Write(System.Text.Encoding.Latin1.GetBytes(content.ToString()));
+            cases.Add(("hid-capped", OptimizeKit.Build("", "/Font <</F1 8 0 R>>", pdf =>
+            {
+                pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");
+                pdf.Stream(30, "/Filter /FlateDecode", packed.ToArray());
+            }, contents: "30 0 R")));
+        }
         cases.Add(("other", OptimizeKit.Build("BT /F1 12 Tf 10 100 Td (Other) Tj ET q 20 0 0 20 0 0 cm /Im0 Do Q", "/Font <</F1 8 0 R>> /XObject <</Im0 9 0 R>> /Properties <</L2 6 0 R>>", pdf =>
         {
             pdf.Obj(8, "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>");

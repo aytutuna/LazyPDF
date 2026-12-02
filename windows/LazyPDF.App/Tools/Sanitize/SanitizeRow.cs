@@ -20,16 +20,16 @@ public sealed class SanitizeRow(SanitizeFinding finding)
 
     public string Note => Item switch
     {
-        SanitizeItem.HiddenText => Loc.T("Text that cannot be seen: covered, white on white, too small or off the page. Off unless you tick it."),
+        SanitizeItem.HiddenText => Loc.T("Text a reader cannot see: white or transparent text, text covered by a picture, and text outside the page. Only text that is certainly hidden is removed."),
         SanitizeItem.InvisibleText => Loc.T("May be the text layer of a scan. Off unless you tick it."),
         SanitizeItem.Comments => Loc.T("Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it."),
         SanitizeItem.FormData => Loc.T("What was typed into the form. Off unless you tick it."),
         SanitizeItem.ExternalLinks => Loc.T("Links to web pages stop working. Off unless you tick it."),
-        SanitizeItem.OutlineTitles => Loc.T("Bookmarks stay but lose their titles. Off unless you tick it."),
-        SanitizeItem.AltText => Loc.T("Descriptions of pictures and the text a screen reader says in place of the page text. Off unless you tick it."),
-        SanitizeItem.FormHints => Loc.T("Tooltips of fields; a choice list keeps only the entries the field holds now. Off unless you tick it."),
-        SanitizeItem.PageLabels => Loc.T("Page numbers go back to 1, 2, 3. Off unless you tick it."),
-        SanitizeItem.LayerNames => Loc.T("Layers are called Layer 1, Layer 2 and so on. Off unless you tick it."),
+        SanitizeItem.OutlineTitles => Loc.T("Bookmarks stay but lose their titles."),
+        SanitizeItem.AltText => Loc.T("Descriptions of pictures and the text a screen reader says in place of the page text."),
+        SanitizeItem.FormHints => Loc.T("Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied."),
+        SanitizeItem.PageLabels => Loc.T("Page numbers go back to 1, 2, 3."),
+        SanitizeItem.LayerNames => Loc.T("Layers are called Layer 1, Layer 2 and so on, and the user and creator names of a layer are removed."),
         SanitizeItem.PreviousVersions or SanitizeItem.Signatures => Loc.T("Always removed."),
         _ => "",
     };

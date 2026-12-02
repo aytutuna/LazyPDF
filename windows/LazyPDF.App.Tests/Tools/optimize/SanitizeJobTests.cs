@@ -42,12 +42,6 @@ public sealed class SanitizeJobTests
     }
 
     [Theory]
-    [InlineData(SanitizeItem.HiddenText)]
-    [InlineData(SanitizeItem.OutlineTitles)]
-    [InlineData(SanitizeItem.AltText)]
-    [InlineData(SanitizeItem.FormHints)]
-    [InlineData(SanitizeItem.PageLabels)]
-    [InlineData(SanitizeItem.LayerNames)]
     [InlineData(SanitizeItem.Comments)]
     [InlineData(SanitizeItem.FormData)]
     [InlineData(SanitizeItem.ExternalLinks)]
@@ -58,6 +52,23 @@ public sealed class SanitizeJobTests
         Assert.True(row.CanTick);
         Assert.False(row.IsChecked);
         Assert.Contains("Off unless you tick it", row.Note);
+    }
+
+    [Theory]
+    [InlineData(SanitizeItem.HiddenText)]
+    [InlineData(SanitizeItem.OutlineTitles)]
+    [InlineData(SanitizeItem.AltText)]
+    [InlineData(SanitizeItem.FormHints)]
+    [InlineData(SanitizeItem.PageLabels)]
+    [InlineData(SanitizeItem.LayerNames)]
+    public void TheKindsThatChangeWhatTheFileSaysStartOffWithANoteOfTheirOwn(SanitizeItem item)
+    {
+        var row = new SanitizeRow(new SanitizeFinding(item, 1));
+
+        Assert.True(row.CanTick);
+        Assert.False(row.IsChecked);
+        Assert.False(string.IsNullOrEmpty(row.Note));
+        Assert.DoesNotContain("Off unless", row.Note);
     }
 
     [Fact]

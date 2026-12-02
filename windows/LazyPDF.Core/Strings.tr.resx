@@ -874,8 +874,8 @@
   <data name="Bookmarks" xml:space="preserve">
     <value>Yer imleri</value>
   </data>
-  <data name="Bookmarks stay but lose their titles. Off unless you tick it." xml:space="preserve">
-    <value>Yer imleri kalır ama başlıklarını kaybeder. Siz işaretlemedikçe kapalıdır.</value>
+  <data name="Bookmarks stay but lose their titles." xml:space="preserve">
+    <value>Yer imleri kalır ama başlıklarını kaybeder.</value>
   </data>
   <data name="Border around each page" xml:space="preserve">
     <value>Her sayfanın çevresinde çerçeve</value>
@@ -1867,8 +1867,8 @@
   <data name="Description saved." xml:space="preserve">
     <value>Açıklama kaydedildi.</value>
   </data>
-  <data name="Descriptions of pictures and the text a screen reader says in place of the page text. Off unless you tick it." xml:space="preserve">
-    <value>Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin. Siz işaretlemedikçe kapalıdır.</value>
+  <data name="Descriptions of pictures and the text a screen reader says in place of the page text." xml:space="preserve">
+    <value>Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin.</value>
   </data>
   <data name="Descriptions, links and names" xml:space="preserve">
     <value>Açıklamalar, bağlantılar ve adlar</value>
@@ -2313,6 +2313,9 @@
   </data>
   <data name="Field not changed" xml:space="preserve">
     <value>Alan değiştirilmedi</value>
+  </data>
+  <data name="Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied." xml:space="preserve">
+    <value>Alan ipuçları ve bir seçim listesinde seçilenler dışındaki girdiler. Hiçbir şey seçilmemiş liste boşaltılır.</value>
   </data>
   <data name="Field {0}" xml:space="preserve">
     <value>Alan {0}</value>
@@ -3223,8 +3226,8 @@
   <data name="Layers" xml:space="preserve">
     <value>Katmanlar</value>
   </data>
-  <data name="Layers are called Layer 1, Layer 2 and so on. Off unless you tick it." xml:space="preserve">
-    <value>Katmanlar Katman 1, Katman 2 diye adlandırılır. Siz işaretlemedikçe kapalıdır.</value>
+  <data name="Layers are called Layer 1, Layer 2 and so on, and the user and creator names of a layer are removed." xml:space="preserve">
+    <value>Katmanlar Layer 1, Layer 2 diye adlandırılır; bir katmanın kullanıcı ve yapımcı adları kaldırılır.</value>
   </data>
   <data name="Layout" xml:space="preserve">
     <value>Düzen</value>
@@ -4540,8 +4543,8 @@
   <data name="Page numbers" xml:space="preserve">
     <value>Sayfa numaraları</value>
   </data>
-  <data name="Page numbers go back to 1, 2, 3. Off unless you tick it." xml:space="preserve">
-    <value>Sayfa numaraları 1, 2, 3 olarak yeniden başlar. Siz işaretlemedikçe kapalıdır.</value>
+  <data name="Page numbers go back to 1, 2, 3." xml:space="preserve">
+    <value>Sayfa numaraları 1, 2, 3 olarak yeniden başlar.</value>
   </data>
   <data name="Page one shows before the whole file has loaded." xml:space="preserve">
     <value>Dosyanın tamamı yüklenmeden ilk sayfa görünür.</value>
@@ -6505,6 +6508,9 @@
   <data name="Text" xml:space="preserve">
     <value>Metin</value>
   </data>
+  <data name="Text a reader cannot see: white or transparent text, text covered by a picture, and text outside the page. Only text that is certainly hidden is removed." xml:space="preserve">
+    <value>Okuyucunun göremediği metin: beyaz veya saydam metin, resmin altında kalan metin ve sayfanın dışındaki metin. Yalnızca kesinlikle gizli olan metin kaldırılır.</value>
+  </data>
   <data name="Text after the number" xml:space="preserve">
     <value>Numaradan sonraki metin</value>
   </data>
@@ -6576,9 +6582,6 @@
   </data>
   <data name="Text size not accepted" xml:space="preserve">
     <value>Metin boyutu kabul edilmedi</value>
-  </data>
-  <data name="Text that cannot be seen: covered, white on white, too small or off the page. Off unless you tick it." xml:space="preserve">
-    <value>Görünmeyen metin: üstü kapalı, beyaz üzerine beyaz, çok küçük veya sayfa dışında. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Text that reflows" xml:space="preserve">
     <value>Yeniden akan metin</value>
@@ -7983,9 +7986,6 @@
   </data>
   <data name="Tooltips and choice lists" xml:space="preserve">
     <value>İpuçları ve seçim listeleri</value>
-  </data>
-  <data name="Tooltips of fields; a choice list keeps only the entries the field holds now. Off unless you tick it." xml:space="preserve">
-    <value>Alanların ipuçları; seçim listesi yalnızca alanın şu an tuttuğu girdileri korur. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Top" xml:space="preserve">
     <value>Üst</value>
