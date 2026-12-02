@@ -15,14 +15,14 @@ public sealed class PdfSanitizer(PdfDocument document)
     public IReadOnlyList<SanitizeFinding> Scan()
     {
         using var working = PdfDocument.Open(document.SaveRewrite());
-        var (found, _, _) = Apply(working, Everything);
+        var (found, _, _) = Apply(working, Everything, strict: false);
         return Findings(found);
     }
 
     public SanitizeResult Run(SanitizeOptions options)
     {
         using var working = PdfDocument.Open(document.SaveRewrite());
-        var (found, stripped, taken) = Apply(working, options);
+        var (found, stripped, taken) = Apply(working, options, strict: true);
         var removed = new Dictionary<SanitizeItem, int>();
         var kept = new Dictionary<SanitizeItem, int>();
         foreach (var (item, count) in found)
@@ -63,7 +63,7 @@ public sealed class PdfSanitizer(PdfDocument document)
 
     // Counts everything and removes what the options choose; returns the counts, the number of invisible shows taken out
     // and, for the kinds of action, how many were taken (a rendition with a script goes under either option).
-    private (Dictionary<SanitizeItem, int> Found, int Stripped, Dictionary<SanitizeItem, int> Taken) Apply(PdfDocument working, SanitizeOptions o)
+    private (Dictionary<SanitizeItem, int> Found, int Stripped, Dictionary<SanitizeItem, int> Taken) Apply(PdfDocument working, SanitizeOptions o, bool strict)
     {
         var found = new Dictionary<SanitizeItem, int> { [SanitizeItem.Signatures] = SanitizeSignatures.Strip(working) };
         var text = new SanitizeText(working);
@@ -72,7 +72,15 @@ public sealed class PdfSanitizer(PdfDocument document)
         found[SanitizeItem.InvisibleText] = invisible;
         int stripped = o.InvisibleText && invisible > 0 ? text.Strip() : 0;
 
-        found[SanitizeItem.HiddenLayers] = new SanitizeLayers(working).Run(o.HiddenLayers);
+        // A scan only counts: when the layers cannot be cut it still says how many there are.
+        try
+        {
+            found[SanitizeItem.HiddenLayers] = new SanitizeLayers(working).Run(o.HiddenLayers);
+        }
+        catch (PdfReadException) when (!strict)
+        {
+            found[SanitizeItem.HiddenLayers] = new SanitizeLayers(working).Run(false);
+        }
         var (actions, taken) = SanitizeActions.Run(working, o.JavaScript, o.LaunchActions, o.ExternalLinks);
         found[SanitizeItem.JavaScript] = actions.JavaScript;
         found[SanitizeItem.LaunchActions] = actions.Launch;

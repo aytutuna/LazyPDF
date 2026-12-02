@@ -91,6 +91,7 @@ internal static class SanitizeData
         foreach (var field in form.Fields)
         {
             field.Dictionary.Remove("DV");
+            foreach (var widget in field.Widgets) widget.Dictionary.Remove("DV");
             foreach (var parent in Parents(document, field.Dictionary)) parent.Remove("DV");
         }
         form.Refresh();
