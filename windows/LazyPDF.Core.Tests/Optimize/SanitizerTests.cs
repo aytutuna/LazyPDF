@@ -44,7 +44,8 @@ public class SanitizerTests
         Assert.Equal(Dirty.Length, result.SizeBefore);
         Assert.Equal(result.Bytes.Length, result.SizeAfter);
         Assert.Equal(2, SanitizeKit.Count(result.Removed, SanitizeItem.Comments));
-        Assert.Empty(result.Kept);
+        // The picture's alternative text is a kind that is off unless asked for, so it is found and left.
+        Assert.Equal([SanitizeItem.AltText], result.Kept.Select(k => k.Item));
     }
 
     [Fact]
