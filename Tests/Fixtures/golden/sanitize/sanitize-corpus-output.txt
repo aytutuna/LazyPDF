@@ -7,7 +7,7 @@
 < pages 1
 < catalog AcroForm,Names,Pages,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 6ceb3fb55dfee2f8
@@ -23,7 +23,7 @@
 < pages 1
 < catalog AcroForm,Names,Pages,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 6ceb3fb55dfee2f8
@@ -39,7 +39,7 @@
 < pages 1
 < catalog AA,AF,AcroForm,Metadata,Names,OpenAction,Pages,PieceInfo,SpiderInfo,Type,URI
 < names EmbeddedFiles,IDS,JavaScript
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer Info
 < p0 contents 6ceb3fb55dfee2f8
@@ -151,7 +151,7 @@
 < pages 1
 < catalog AcroForm,Pages,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 8bf27466ae3c1a09
@@ -172,7 +172,7 @@
 < pages 1
 < catalog AcroForm,Pages,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 8bf27466ae3c1a09
@@ -193,7 +193,7 @@
 < pages 1
 < catalog AcroForm,Pages,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 8bf27466ae3c1a09
@@ -616,7 +616,7 @@
 < pages 1
 < catalog AcroForm,Pages,Type
 < names 
-< acroform DR,Fields
+< acroform Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 2f53e9fb43b90081
@@ -632,7 +632,7 @@
 < pages 1
 < catalog AcroForm,Pages,Type
 < names 
-< acroform DR,Fields
+< acroform Fields
 < ocproperties False layers 0
 < trailer 
 < p0 contents 2f53e9fb43b90081
@@ -713,7 +713,7 @@
 < pages 1
 < catalog AcroForm,Dests,Lang,OCProperties,Outlines,PageLabels,Pages,StructTreeRoot,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties True layers 1
 < trailer 
 < p0 contents 6e78ac44c7320e25
@@ -729,7 +729,7 @@
 < pages 1
 < catalog AcroForm,Dests,Lang,OCProperties,Outlines,PageLabels,Pages,StructTreeRoot,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties True layers 1
 < trailer 
 < p0 contents 6e78ac44c7320e25
@@ -745,7 +745,7 @@
 < pages 1
 < catalog AcroForm,Dests,Lang,OCProperties,Outlines,PageLabels,Pages,StructTreeRoot,Type
 < names 
-< acroform DA,DR,Fields
+< acroform DA,Fields
 < ocproperties True layers 1
 < trailer 
 < p0 contents 6e78ac44c7320e25

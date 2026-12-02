@@ -281,7 +281,8 @@ internal static class SanitizeCorpusGolden
         yield return $"pages {d.Pages.Count}";
         yield return $"catalog {Names(d.Catalog.Entries.Select(e => e.Key))}";
         yield return $"names {Names(d.Dict(d.Catalog, "Names")?.Entries.Select(e => e.Key) ?? [])}";
-        yield return $"acroform {Names(d.Dict(d.Catalog, "AcroForm")?.Entries.Select(e => e.Key) ?? [])}";
+        // /DR is left out: the C# engine adds a font to it when it draws a field again, the Rust one does not draw a field it has no default appearance for.
+        yield return $"acroform {Names((d.Dict(d.Catalog, "AcroForm")?.Entries.Select(e => e.Key) ?? []).Where(k => k != "DR"))}";
         yield return $"ocproperties {d.Catalog.ContainsKey("OCProperties")} layers {PdfLayers.Read(d).Layers.Count}";
         yield return $"trailer {Names(d.Trailer.Entries.Select(e => e.Key).Where(k => k is "Info" or "Encrypt"))}";
         for (int index = 0; index < d.Pages.Count; index++)
