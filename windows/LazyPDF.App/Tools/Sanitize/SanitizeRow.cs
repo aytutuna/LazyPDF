@@ -12,18 +12,24 @@ public sealed class SanitizeRow(SanitizeFinding finding)
 
     public string Label => Loc.T("{0} ({1})", OptimizeText.ItemName(Item), Count);
 
-    public bool CanTick => Item is not (SanitizeItem.HiddenText or SanitizeItem.PreviousVersions or SanitizeItem.Signatures);
+    public bool CanTick => Item is not (SanitizeItem.PreviousVersions or SanitizeItem.Signatures);
 
-    /// <summary>Hidden text is only reported, and invisible text may be a scan's text layer, so it starts off. Comments, form data and web links are things the reader can see, so they start off too.</summary>
-    public bool IsChecked { get; set; } = finding.Item is not (SanitizeItem.HiddenText or SanitizeItem.InvisibleText or SanitizeItem.Comments or SanitizeItem.FormData or SanitizeItem.ExternalLinks);
+    /// <summary>Invisible text may be a scan's text layer, so it starts off. Comments, form data and web links are things the reader can see, so they start off too, and so do the kinds that change what the file says about itself or what it shows: hidden text, bookmark titles, alternative text, tooltips and choice lists, page labels and layer names.</summary>
+    public bool IsChecked { get; set; } = finding.Item is not (SanitizeItem.HiddenText or SanitizeItem.InvisibleText or SanitizeItem.Comments or SanitizeItem.FormData or SanitizeItem.ExternalLinks
+        or SanitizeItem.OutlineTitles or SanitizeItem.AltText or SanitizeItem.FormHints or SanitizeItem.PageLabels or SanitizeItem.LayerNames);
 
     public string Note => Item switch
     {
-        SanitizeItem.HiddenText => Loc.T("Only reported. Redact removes it."),
+        SanitizeItem.HiddenText => Loc.T("Text that cannot be seen: covered, white on white, too small or off the page. Off unless you tick it."),
         SanitizeItem.InvisibleText => Loc.T("May be the text layer of a scan. Off unless you tick it."),
         SanitizeItem.Comments => Loc.T("Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it."),
         SanitizeItem.FormData => Loc.T("What was typed into the form. Off unless you tick it."),
         SanitizeItem.ExternalLinks => Loc.T("Links to web pages stop working. Off unless you tick it."),
+        SanitizeItem.OutlineTitles => Loc.T("Bookmarks stay but lose their titles. Off unless you tick it."),
+        SanitizeItem.AltText => Loc.T("Descriptions of pictures and the text a screen reader says in place of the page text. Off unless you tick it."),
+        SanitizeItem.FormHints => Loc.T("Tooltips of fields; a choice list keeps only the entries the field holds now. Off unless you tick it."),
+        SanitizeItem.PageLabels => Loc.T("Page numbers go back to 1, 2, 3. Off unless you tick it."),
+        SanitizeItem.LayerNames => Loc.T("Layers are called Layer 1, Layer 2 and so on. Off unless you tick it."),
         SanitizeItem.PreviousVersions or SanitizeItem.Signatures => Loc.T("Always removed."),
         _ => "",
     };

@@ -54,6 +54,11 @@ public static class OptimizeText
         SanitizeItem.ExternalLinks => Loc.T("Links to the outside"),
         SanitizeItem.FilePaths => Loc.T("File names and paths"),
         SanitizeItem.Signatures => Loc.T("Digital signatures"),
+        SanitizeItem.OutlineTitles => Loc.T("Bookmark titles"),
+        SanitizeItem.AltText => Loc.T("Alternative text"),
+        SanitizeItem.FormHints => Loc.T("Tooltips and choice lists"),
+        SanitizeItem.PageLabels => Loc.T("Page labels"),
+        SanitizeItem.LayerNames => Loc.T("Layer names"),
         _ => item.ToString(),
     };
 

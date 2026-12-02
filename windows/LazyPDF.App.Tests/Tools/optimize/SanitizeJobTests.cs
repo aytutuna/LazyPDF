@@ -33,7 +33,7 @@ public sealed class SanitizeJobTests
 
         Assert.True(rows[SanitizeItem.Comments].CanTick);
         Assert.True(rows[SanitizeItem.Metadata].IsChecked);
-        Assert.False(rows[SanitizeItem.HiddenText].CanTick);
+        Assert.True(rows[SanitizeItem.HiddenText].CanTick);
         Assert.False(rows[SanitizeItem.HiddenText].IsChecked);
         Assert.False(rows[SanitizeItem.PreviousVersions].CanTick);
         Assert.True(rows[SanitizeItem.PreviousVersions].IsChecked);
@@ -42,6 +42,12 @@ public sealed class SanitizeJobTests
     }
 
     [Theory]
+    [InlineData(SanitizeItem.HiddenText)]
+    [InlineData(SanitizeItem.OutlineTitles)]
+    [InlineData(SanitizeItem.AltText)]
+    [InlineData(SanitizeItem.FormHints)]
+    [InlineData(SanitizeItem.PageLabels)]
+    [InlineData(SanitizeItem.LayerNames)]
     [InlineData(SanitizeItem.Comments)]
     [InlineData(SanitizeItem.FormData)]
     [InlineData(SanitizeItem.ExternalLinks)]
@@ -57,10 +63,14 @@ public sealed class SanitizeJobTests
     [Fact]
     public void TheTicksBecomeOptions()
     {
-        var options = SanitizeJob.Options(new HashSet<SanitizeItem> { SanitizeItem.Comments, SanitizeItem.InvisibleText });
+        var options = SanitizeJob.Options(new HashSet<SanitizeItem> { SanitizeItem.Comments, SanitizeItem.InvisibleText, SanitizeItem.HiddenText, SanitizeItem.AltText });
 
         Assert.True(options.Comments);
         Assert.True(options.InvisibleText);
+        Assert.True(options.HiddenText);
+        Assert.True(options.AltText);
+        Assert.False(options.OutlineTitles);
+        Assert.False(options.LayerNames);
         Assert.False(options.JavaScript);
         Assert.False(options.Metadata);
     }

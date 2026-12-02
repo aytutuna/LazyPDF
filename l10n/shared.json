@@ -9562,5 +9562,35 @@
   },
   "Copy {0} to {1}": {
     "tr": "{1} dosyasına {0} kopyala"
+  },
+  "Text that cannot be seen: covered, white on white, too small or off the page. Off unless you tick it.": {
+    "tr": "Görünmeyen metin: üstü kapalı, beyaz üzerine beyaz, çok küçük veya sayfa dışında. Siz işaretlemedikçe kapalıdır."
+  },
+  "Bookmarks stay but lose their titles. Off unless you tick it.": {
+    "tr": "Yer imleri kalır ama başlıklarını kaybeder. Siz işaretlemedikçe kapalıdır."
+  },
+  "Descriptions of pictures and the text a screen reader says in place of the page text. Off unless you tick it.": {
+    "tr": "Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin. Siz işaretlemedikçe kapalıdır."
+  },
+  "Tooltips of fields; a choice list keeps only the entries the field holds now. Off unless you tick it.": {
+    "tr": "Alanların ipuçları; seçim listesi yalnızca alanın şu an tuttuğu girdileri korur. Siz işaretlemedikçe kapalıdır."
+  },
+  "Page numbers go back to 1, 2, 3. Off unless you tick it.": {
+    "tr": "Sayfa numaraları 1, 2, 3 olarak yeniden başlar. Siz işaretlemedikçe kapalıdır."
+  },
+  "Layers are called Layer 1, Layer 2 and so on. Off unless you tick it.": {
+    "tr": "Katmanlar Katman 1, Katman 2 diye adlandırılır. Siz işaretlemedikçe kapalıdır."
+  },
+  "Bookmark titles": {
+    "tr": "Yer imi başlıkları"
+  },
+  "Alternative text": {
+    "tr": "Alternatif metin"
+  },
+  "Tooltips and choice lists": {
+    "tr": "İpuçları ve seçim listeleri"
+  },
+  "Layer names": {
+    "tr": "Katman adları"
   }
 }

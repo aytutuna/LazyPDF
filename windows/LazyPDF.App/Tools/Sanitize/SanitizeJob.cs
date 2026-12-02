@@ -35,6 +35,12 @@ internal static class SanitizeJob
         SearchIndexes = ticked.Contains(SanitizeItem.SearchIndexes),
         ExternalLinks = ticked.Contains(SanitizeItem.ExternalLinks),
         FilePaths = ticked.Contains(SanitizeItem.FilePaths),
+        HiddenText = ticked.Contains(SanitizeItem.HiddenText),
+        OutlineTitles = ticked.Contains(SanitizeItem.OutlineTitles),
+        AltText = ticked.Contains(SanitizeItem.AltText),
+        FormHints = ticked.Contains(SanitizeItem.FormHints),
+        PageLabels = ticked.Contains(SanitizeItem.PageLabels),
+        LayerNames = ticked.Contains(SanitizeItem.LayerNames),
     };
 
     /// <summary>"Comments and markup (14)" for each finding, joined.</summary>

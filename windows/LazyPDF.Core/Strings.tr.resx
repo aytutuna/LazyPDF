@@ -556,6 +556,9 @@
   <data name="Alternate text" xml:space="preserve">
     <value>Alternatif metin</value>
   </data>
+  <data name="Alternative text" xml:space="preserve">
+    <value>Alternatif metin</value>
+  </data>
   <data name="Always removed." xml:space="preserve">
     <value>Her zaman kaldırılır.</value>
   </data>
@@ -865,8 +868,14 @@
   <data name="Bookmark goes to another page" xml:space="preserve">
     <value>Yer imi başka bir sayfaya gidiyor</value>
   </data>
+  <data name="Bookmark titles" xml:space="preserve">
+    <value>Yer imi başlıkları</value>
+  </data>
   <data name="Bookmarks" xml:space="preserve">
     <value>Yer imleri</value>
+  </data>
+  <data name="Bookmarks stay but lose their titles. Off unless you tick it." xml:space="preserve">
+    <value>Yer imleri kalır ama başlıklarını kaybeder. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Border around each page" xml:space="preserve">
     <value>Her sayfanın çevresinde çerçeve</value>
@@ -1857,6 +1866,9 @@
   </data>
   <data name="Description saved." xml:space="preserve">
     <value>Açıklama kaydedildi.</value>
+  </data>
+  <data name="Descriptions of pictures and the text a screen reader says in place of the page text. Off unless you tick it." xml:space="preserve">
+    <value>Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Descriptions, links and names" xml:space="preserve">
     <value>Açıklamalar, bağlantılar ve adlar</value>
@@ -3205,8 +3217,14 @@
   <data name="Layer" xml:space="preserve">
     <value>Katman</value>
   </data>
+  <data name="Layer names" xml:space="preserve">
+    <value>Katman adları</value>
+  </data>
   <data name="Layers" xml:space="preserve">
     <value>Katmanlar</value>
+  </data>
+  <data name="Layers are called Layer 1, Layer 2 and so on. Off unless you tick it." xml:space="preserve">
+    <value>Katmanlar Katman 1, Katman 2 diye adlandırılır. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Layout" xml:space="preserve">
     <value>Düzen</value>
@@ -4521,6 +4539,9 @@
   </data>
   <data name="Page numbers" xml:space="preserve">
     <value>Sayfa numaraları</value>
+  </data>
+  <data name="Page numbers go back to 1, 2, 3. Off unless you tick it." xml:space="preserve">
+    <value>Sayfa numaraları 1, 2, 3 olarak yeniden başlar. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Page one shows before the whole file has loaded." xml:space="preserve">
     <value>Dosyanın tamamı yüklenmeden ilk sayfa görünür.</value>
@@ -6556,6 +6577,9 @@
   <data name="Text size not accepted" xml:space="preserve">
     <value>Metin boyutu kabul edilmedi</value>
   </data>
+  <data name="Text that cannot be seen: covered, white on white, too small or off the page. Off unless you tick it." xml:space="preserve">
+    <value>Görünmeyen metin: üstü kapalı, beyaz üzerine beyaz, çok küçük veya sayfa dışında. Siz işaretlemedikçe kapalıdır.</value>
+  </data>
   <data name="Text that reflows" xml:space="preserve">
     <value>Yeniden akan metin</value>
   </data>
@@ -7956,6 +7980,12 @@
   </data>
   <data name="Tools" xml:space="preserve">
     <value>Araçlar</value>
+  </data>
+  <data name="Tooltips and choice lists" xml:space="preserve">
+    <value>İpuçları ve seçim listeleri</value>
+  </data>
+  <data name="Tooltips of fields; a choice list keeps only the entries the field holds now. Off unless you tick it." xml:space="preserve">
+    <value>Alanların ipuçları; seçim listesi yalnızca alanın şu an tuttuğu girdileri korur. Siz işaretlemedikçe kapalıdır.</value>
   </data>
   <data name="Top" xml:space="preserve">
     <value>Üst</value>
