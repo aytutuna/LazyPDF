@@ -18,6 +18,34 @@ macos() {
   swift test --parallel --skip MacCertificatesTests
 }
 
+# Runs a command in a Terminal window of the logged-in session and waits for it; prints the tail of its output.
+in_gui_session() {
+  local dir=$HOME/ci/gui/LazyPDF
+  mkdir -p "${dir%/*}"
+  rm -f "$dir.done" "$dir.log"
+  {
+    echo '#!/bin/bash'
+    echo "export DEVELOPER_DIR=$(printf %q "$DEVELOPER_DIR")"
+    echo "cd $(printf %q "$root")"
+    echo "$(printf '%q ' "$@") > $(printf %q "$dir.log") 2>&1"
+    echo "echo \$? > $(printf %q "$dir.done")"
+    echo "exit"
+  } > "$dir.command"
+  chmod +x "$dir.command"
+  open -a Terminal "$dir.command"
+  local waited=0 rc=1
+  until [ -f "$dir.done" ]; do
+    sleep 5
+    waited=$((waited + 5))
+    if [ $waited -ge 1800 ]; then echo "No result from the GUI session after 30 minutes" >&2; break; fi
+  done
+  if [ -f "$dir.done" ]; then rc=$(cat "$dir.done"); fi
+  cp "$dir.log" "$root/.scratch/gui-session.log" && tail -n 40 "$dir.log"
+  rm -f "$dir.command" "$dir.done" "$dir.log"
+  rmdir "${dir%/*}" 2>/dev/null || true
+  return "$rc"
+}
+
 mac() {
   xcodegen generate --spec mac/project.yml
   local out=$root/.scratch/mac-build
@@ -47,9 +75,10 @@ mac() {
     CODE_SIGN_IDENTITY=- \
     CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
-  # XCUITest on the Mac needs the console logged in to this account; over SSH it fails with "User interaction required".
+  # XCUITest needs this account's own GUI session: over SSH it fails with "User interaction required" or times out
+  # enabling automation mode. With the console logged in to this account it runs in a Terminal window there.
   if [ "$(stat -f %Su /dev/console)" = "$(id -un)" ]; then
-    xcodebuild test-without-building \
+    in_gui_session xcodebuild test-without-building \
       -project mac/LazyPDFMacApp.xcodeproj \
       -scheme LazyPDFMacApp \
       -configuration Release \
