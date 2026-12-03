@@ -1,0 +1,98 @@
+#!/bin/bash
+# The Apple jobs, run on the MacBook by SharedKit's mac/run.sh (see mac/remote.sh for the environment).
+#   mac_ci.sh <macos|mac|ios|test>
+# test runs macos, mac and ios in turn.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+root=$PWD
+mkdir -p .scratch
+job=${1:?usage: mac_ci.sh <job>}
+. "$SHAREDKIT/mac/xcode.sh" 27.2
+
+macos() {
+  swift build
+  swift test --parallel
+}
+
+mac() {
+  xcodegen generate --spec mac/project.yml
+  local out=$root/.scratch/mac-build
+  xcodebuild build \
+    -project mac/LazyPDFMacApp.xcodeproj \
+    -scheme LazyPDFMacApp \
+    -configuration Release \
+    -destination generic/platform=macOS \
+    -derivedDataPath "$out" \
+    CODE_SIGN_IDENTITY=- \
+    CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+  local app="$out/Build/Products/Release/Lazy PDF.app"
+  plutil -lint "$app/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist" | grep -qx com.lazypdf.lazypdf
+  test -f "$app/Contents/Resources/tr.lproj/Kit.strings"
+  codesign -d --entitlements :- "$app"
+
+  local ui=$root/.scratch/mac-ui
+  xcodebuild build-for-testing \
+    -project mac/LazyPDFMacApp.xcodeproj \
+    -scheme LazyPDFMacApp \
+    -configuration Release \
+    -destination platform=macOS \
+    -derivedDataPath "$ui" \
+    OTHER_SWIFT_FLAGS=-DLAZYPDF_UITESTS \
+    CODE_SIGN_IDENTITY=- \
+    CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+  # XCUITest on the Mac needs the console logged in to this account; over SSH it fails with "User interaction required".
+  if [ "$(stat -f %Su /dev/console)" = "$(id -un)" ]; then
+    xcodebuild test-without-building \
+      -project mac/LazyPDFMacApp.xcodeproj \
+      -scheme LazyPDFMacApp \
+      -configuration Release \
+      -destination platform=macOS \
+      -derivedDataPath "$ui" \
+      -only-testing:LazyPDFMacUITests \
+      CODE_SIGN_IDENTITY=- \
+      CODE_SIGNING_REQUIRED=NO \
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+  else
+    echo "SKIPPED the Mac UI tests: the console user is $(stat -f %Su /dev/console), not $(id -un)"
+  fi
+}
+
+ios() {
+  local udid
+  udid=$(bash "$SHAREDKIT/mac/sim.sh" "Lazy PDF CI" "iPhone 17" 26.5)
+  trap 'xcrun simctl shutdown "$udid" || true' EXIT
+  xcrun simctl bootstatus "$udid" -b
+  xcodegen generate --spec ios/project.yml
+  local build=$root/.scratch/ios-build
+  xcodebuild build-for-testing \
+    -project ios/LazyPDFiOS.xcodeproj \
+    -scheme LazyPDFiOS \
+    -configuration Release \
+    -destination "platform=iOS Simulator,id=$udid" \
+    -derivedDataPath "$build" \
+    CODE_SIGN_IDENTITY=- \
+    CODE_SIGNING_REQUIRED=NO \
+    ENABLE_TESTABILITY=YES
+  test -f "$build/Build/Products/Release-iphonesimulator/LazyPDF.app/tr.lproj/Kit.strings"
+  for suite in LazyPDFiOSUITests LazyPDFiOSTests; do
+    xcodebuild test-without-building \
+      -project ios/LazyPDFiOS.xcodeproj \
+      -scheme LazyPDFiOS \
+      -configuration Release \
+      -destination "platform=iOS Simulator,id=$udid" \
+      -derivedDataPath "$build" \
+      -only-testing:$suite \
+      CODE_SIGN_IDENTITY=- \
+      CODE_SIGNING_REQUIRED=NO
+  done
+}
+
+case $job in
+  macos|mac|ios) "$job" ;;
+  test) macos; mac; ios ;;
+  *) echo "unknown job: $job" >&2; exit 2 ;;
+esac
