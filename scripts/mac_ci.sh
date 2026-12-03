@@ -99,7 +99,7 @@ mac() {
 ios() {
   local udid
   udid=$(bash "$SHAREDKIT/mac/sim.sh" "Lazy PDF CI" "iPhone 17" 26.5)
-  trap 'xcrun simctl shutdown "$udid" || true' EXIT
+  trap "xcrun simctl shutdown $udid || true" EXIT
   xcrun simctl bootstatus "$udid" -b
   xcodegen generate --spec ios/project.yml
   local build=$root/.scratch/ios-build
