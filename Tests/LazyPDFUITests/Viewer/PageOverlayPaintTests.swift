@@ -239,9 +239,10 @@ final class PageOverlayPaintTests: XCTestCase {
         shown.viewer.scrollTo(x: 0, y: 0)
         let corner = try XCTUnwrap(shown.viewer.pageToView(0)).transform(ViewPoint(0, 0))
         let strip = NSRect(x: corner.x - 8, y: corner.y, width: 6, height: 8)
-        let rep = try XCTUnwrap(paintedBitmap(shown.view, in: strip))
+        let whole = NSRect(x: 0, y: 0, width: shown.viewer.viewport.width, height: shown.viewer.viewport.height)
+        let rep = try XCTUnwrap(paintedBitmap(shown.view, in: whole, dirty: strip))
 
-        XCTAssertTrue(isRed(pixel(rep, 3, 4)))
+        XCTAssertTrue(isRed(pixel(rep, strip.minX + 3, strip.minY + 4)))
     }
 
     func test_aMarkerIsPaintedOverAnItemOnAHigherLayer() throws {
