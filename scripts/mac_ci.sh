@@ -12,7 +12,14 @@ job=${1:?usage: mac_ci.sh <job>}
 
 macos() {
   swift build
-  swift test --parallel
+  # Painting into views and importing into the login keychain need this account's own session; over SSH while someone
+  # else is at the console the views draw nothing and the keychain is locked.
+  if [ "$(stat -f %Su /dev/console)" = "$(id -un)" ]; then
+    swift test --parallel
+  else
+    echo "SKIPPED PageOverlayPaintTests and MacCertificatesTests: the console user is $(stat -f %Su /dev/console), not $(id -un)"
+    swift test --parallel --skip PageOverlayPaintTests --skip MacCertificatesTests
+  fi
 }
 
 mac() {
