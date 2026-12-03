@@ -43,9 +43,7 @@ final class PageDocumentViewTests: XCTestCase {
 
     private func bitmap(_ shown: Shown) throws -> NSBitmapImageRep {
         let area = NSRect(x: 0, y: 0, width: shown.viewer.viewport.width, height: shown.viewer.viewport.height)
-        let rep = try XCTUnwrap(shown.view.bitmapImageRepForCachingDisplay(in: area))
-        shown.view.cacheDisplay(in: area, to: rep)
-        return rep
+        return try XCTUnwrap(paintedBitmap(shown.view, in: area))
     }
 
     // The pixel at a point of the view, as red, green and blue from 0 to 255.
