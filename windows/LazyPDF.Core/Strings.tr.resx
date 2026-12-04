@@ -556,6 +556,9 @@
   <data name="Alternate text" xml:space="preserve">
     <value>Alternatif metin</value>
   </data>
+  <data name="Alternative text" xml:space="preserve">
+    <value>Alternatif metin</value>
+  </data>
   <data name="Always removed." xml:space="preserve">
     <value>Her zaman kaldırılır.</value>
   </data>
@@ -865,8 +868,14 @@
   <data name="Bookmark goes to another page" xml:space="preserve">
     <value>Yer imi başka bir sayfaya gidiyor</value>
   </data>
+  <data name="Bookmark titles" xml:space="preserve">
+    <value>Yer imi başlıkları</value>
+  </data>
   <data name="Bookmarks" xml:space="preserve">
     <value>Yer imleri</value>
+  </data>
+  <data name="Bookmarks stay but lose their titles." xml:space="preserve">
+    <value>Yer imleri kalır ama başlıklarını kaybeder.</value>
   </data>
   <data name="Border around each page" xml:space="preserve">
     <value>Her sayfanın çevresinde çerçeve</value>
@@ -1858,6 +1867,9 @@
   <data name="Description saved." xml:space="preserve">
     <value>Açıklama kaydedildi.</value>
   </data>
+  <data name="Descriptions of pictures and the text a screen reader says in place of the page text." xml:space="preserve">
+    <value>Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin.</value>
+  </data>
   <data name="Descriptions, links and names" xml:space="preserve">
     <value>Açıklamalar, bağlantılar ve adlar</value>
   </data>
@@ -2301,6 +2313,9 @@
   </data>
   <data name="Field not changed" xml:space="preserve">
     <value>Alan değiştirilmedi</value>
+  </data>
+  <data name="Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied. If form data is removed too, the lists stay whole, as cutting them would show what was chosen." xml:space="preserve">
+    <value>Alan ipuçları ve bir seçim listesinde seçilenler dışındaki girdiler. Hiçbir şey seçilmemiş liste boşaltılır. Form verileri de kaldırılıyorsa listeler olduğu gibi kalır, çünkü kısaltmak seçileni belli ederdi.</value>
   </data>
   <data name="Field {0}" xml:space="preserve">
     <value>Alan {0}</value>
@@ -3205,8 +3220,14 @@
   <data name="Layer" xml:space="preserve">
     <value>Katman</value>
   </data>
+  <data name="Layer names" xml:space="preserve">
+    <value>Katman adları</value>
+  </data>
   <data name="Layers" xml:space="preserve">
     <value>Katmanlar</value>
+  </data>
+  <data name="Layers are called Layer 1, Layer 2 and so on, and the user and creator names of a layer are removed." xml:space="preserve">
+    <value>Katmanlar Layer 1, Layer 2 diye adlandırılır; bir katmanın kullanıcı ve yapımcı adları kaldırılır.</value>
   </data>
   <data name="Layout" xml:space="preserve">
     <value>Düzen</value>
@@ -3403,8 +3424,8 @@
   <data name="Links to the outside" xml:space="preserve">
     <value>Dışarıya bağlantılar</value>
   </data>
-  <data name="Links to web pages stop working. Off unless you tick it." xml:space="preserve">
-    <value>Web sayfalarına giden bağlantılar çalışmaz olur. İşaretlemezseniz kapalıdır.</value>
+  <data name="Links to web pages stop working." xml:space="preserve">
+    <value>Web sayfalarına giden bağlantılar çalışmaz olur.</value>
   </data>
   <data name="Links without tags or text: {0}{1}. Tag each link and give it text." xml:space="preserve">
     <value>Etiketi ya da metni olmayan bağlantılar: {0}{1}. Her bağlantıyı etiketleyin ve metin verin.</value>
@@ -3595,8 +3616,8 @@
   <data name="Matterhorn {0}, ISO 14289-1 clause {1}" xml:space="preserve">
     <value>Matterhorn {0}, ISO 14289-1 madde {1}</value>
   </data>
-  <data name="May be the text layer of a scan. Off unless you tick it." xml:space="preserve">
-    <value>Bir taramanın metin katmanı olabilir. İşaretlemezseniz kapalıdır.</value>
+  <data name="May be the text layer of a scan." xml:space="preserve">
+    <value>Bir taramanın metin katmanı olabilir.</value>
   </data>
   <data name="Meant for: {0}" xml:space="preserve">
     <value>Kullanım amacı: {0}</value>
@@ -4078,8 +4099,8 @@
   <data name="Note icon" xml:space="preserve">
     <value>Not simgesi</value>
   </data>
-  <data name="Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it." xml:space="preserve">
-    <value>Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları. İşaretlemezseniz kapalıdır.</value>
+  <data name="Notes, highlights, drawings, stamps and text boxes on the pages." xml:space="preserve">
+    <value>Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları.</value>
   </data>
   <data name="Nothing else is wrong. Marking writes the PDF/UA-1 identifier into the file." xml:space="preserve">
     <value>Başka bir sorun yok. İşaretleme, PDF/UA-1 tanımlayıcısını dosyaya yazar.</value>
@@ -4521,6 +4542,9 @@
   </data>
   <data name="Page numbers" xml:space="preserve">
     <value>Sayfa numaraları</value>
+  </data>
+  <data name="Page numbers go back to 1, 2, 3." xml:space="preserve">
+    <value>Sayfa numaraları 1, 2, 3 olarak yeniden başlar.</value>
   </data>
   <data name="Page one shows before the whole file has loaded." xml:space="preserve">
     <value>Dosyanın tamamı yüklenmeden ilk sayfa görünür.</value>
@@ -6484,6 +6508,9 @@
   <data name="Text" xml:space="preserve">
     <value>Metin</value>
   </data>
+  <data name="Text a reader cannot see: white or transparent text, text covered by a picture, and text outside the page. Only text that is certainly hidden is removed." xml:space="preserve">
+    <value>Okuyucunun göremediği metin: beyaz veya saydam metin, resmin altında kalan metin ve sayfanın dışındaki metin. Yalnızca kesinlikle gizli olan metin kaldırılır.</value>
+  </data>
   <data name="Text after the number" xml:space="preserve">
     <value>Numaradan sonraki metin</value>
   </data>
@@ -7957,6 +7984,9 @@
   <data name="Tools" xml:space="preserve">
     <value>Araçlar</value>
   </data>
+  <data name="Tooltips and choice lists" xml:space="preserve">
+    <value>İpuçları ve seçim listeleri</value>
+  </data>
   <data name="Top" xml:space="preserve">
     <value>Üst</value>
   </data>
@@ -8350,8 +8380,8 @@
   <data name="What was found" xml:space="preserve">
     <value>Bulunanlar</value>
   </data>
-  <data name="What was typed into the form. Off unless you tick it." xml:space="preserve">
-    <value>Forma yazılanlar. İşaretlemezseniz kapalıdır.</value>
+  <data name="What was typed into the form." xml:space="preserve">
+    <value>Forma yazılanlar.</value>
   </data>
   <data name="What would you like to do?" xml:space="preserve">
     <value>Ne yapmak istersiniz?</value>

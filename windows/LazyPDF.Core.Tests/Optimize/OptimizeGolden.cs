@@ -25,7 +25,8 @@ internal static class OptimizeGolden
         return output.ToString();
     }
 
-    private static string Findings(IReadOnlyList<SanitizeFinding> findings) => string.Join(" ", findings.Select(f => $"{f.Item}={f.Count}"));
+    // The kinds the other engines read this golden for; what came later is in the sanitizer corpus golden.
+    private static string Findings(IReadOnlyList<SanitizeFinding> findings) => string.Join(" ", findings.Where(f => f.Item <= SanitizeItem.Signatures).Select(f => $"{f.Item}={f.Count}"));
 
     private static IEnumerable<string> Op(string op, string argument)
     {

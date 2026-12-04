@@ -104,6 +104,11 @@ public enum SanitizeItem
     ExternalLinks,
     FilePaths,
     Signatures,
+    OutlineTitles,
+    AltText,
+    FormHints,
+    PageLabels,
+    LayerNames,
 }
 
 public sealed record SanitizeFinding(SanitizeItem Item, int Count);
@@ -116,6 +121,9 @@ public sealed record SanitizeOptions
     public bool EmbeddedFiles { get; init; } = true;
     public bool HiddenLayers { get; init; } = true;
     public bool InvisibleText { get; init; }
+
+    /// <summary>Hidden text (covered, white on blank, transparent, too small, off the page) goes too. Only a show whose every glyph is hidden goes, and the text after it keeps its place.</summary>
+    public bool HiddenText { get; init; }
     public bool Comments { get; init; } = true;
     public bool FormData { get; init; } = true;
     public bool Metadata { get; init; } = true;
@@ -124,6 +132,21 @@ public sealed record SanitizeOptions
     public bool SearchIndexes { get; init; } = true;
     public bool ExternalLinks { get; init; } = true;
     public bool FilePaths { get; init; } = true;
+
+    /// <summary>Bookmark titles become empty; the tree stays.</summary>
+    public bool OutlineTitles { get; init; }
+
+    /// <summary>/Alt and /ActualText go, from structure elements, pictures and the property lists inside content.</summary>
+    public bool AltText { get; init; }
+
+    /// <summary>Tooltips go, and a choice list keeps only the entries the field holds now.</summary>
+    public bool FormHints { get; init; }
+
+    /// <summary>Page numbering falls back to 1, 2, 3.</summary>
+    public bool PageLabels { get; init; }
+
+    /// <summary>Layers are called Layer 1, Layer 2 and so on.</summary>
+    public bool LayerNames { get; init; }
 
     /// <summary>Write the output with the input's encryption; ignored when <see cref="Security"/> is given.</summary>
     public bool KeepEncryption { get; init; } = true;

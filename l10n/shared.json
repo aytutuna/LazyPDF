@@ -5587,17 +5587,17 @@
   "Making the pages to print": {
     "tr": "Yazdırılacak sayfalar hazırlanıyor"
   },
-  "May be the text layer of a scan. Off unless you tick it.": {
-    "tr": "Bir taramanın metin katmanı olabilir. İşaretlemezseniz kapalıdır."
+  "May be the text layer of a scan.": {
+    "tr": "Bir taramanın metin katmanı olabilir."
   },
-  "Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it.": {
-    "tr": "Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları. İşaretlemezseniz kapalıdır."
+  "Notes, highlights, drawings, stamps and text boxes on the pages.": {
+    "tr": "Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları."
   },
-  "What was typed into the form. Off unless you tick it.": {
-    "tr": "Forma yazılanlar. İşaretlemezseniz kapalıdır."
+  "What was typed into the form.": {
+    "tr": "Forma yazılanlar."
   },
-  "Links to web pages stop working. Off unless you tick it.": {
-    "tr": "Web sayfalarına giden bağlantılar çalışmaz olur. İşaretlemezseniz kapalıdır."
+  "Links to web pages stop working.": {
+    "tr": "Web sayfalarına giden bağlantılar çalışmaz olur."
   },
   "New file": {
     "tr": "Yeni dosya"
@@ -9562,5 +9562,35 @@
   },
   "Copy {0} to {1}": {
     "tr": "{1} dosyasına {0} kopyala"
+  },
+  "Bookmark titles": {
+    "tr": "Yer imi başlıkları"
+  },
+  "Alternative text": {
+    "tr": "Alternatif metin"
+  },
+  "Tooltips and choice lists": {
+    "tr": "İpuçları ve seçim listeleri"
+  },
+  "Layer names": {
+    "tr": "Katman adları"
+  },
+  "Text a reader cannot see: white or transparent text, text covered by a picture, and text outside the page. Only text that is certainly hidden is removed.": {
+    "tr": "Okuyucunun göremediği metin: beyaz veya saydam metin, resmin altında kalan metin ve sayfanın dışındaki metin. Yalnızca kesinlikle gizli olan metin kaldırılır."
+  },
+  "Bookmarks stay but lose their titles.": {
+    "tr": "Yer imleri kalır ama başlıklarını kaybeder."
+  },
+  "Descriptions of pictures and the text a screen reader says in place of the page text.": {
+    "tr": "Resim açıklamaları ve ekran okuyucunun sayfa metni yerine okuduğu metin."
+  },
+  "Field tooltips, and the entries of a choice list other than the ones chosen. A list with nothing chosen is emptied. If form data is removed too, the lists stay whole, as cutting them would show what was chosen.": {
+    "tr": "Alan ipuçları ve bir seçim listesinde seçilenler dışındaki girdiler. Hiçbir şey seçilmemiş liste boşaltılır. Form verileri de kaldırılıyorsa listeler olduğu gibi kalır, çünkü kısaltmak seçileni belli ederdi."
+  },
+  "Page numbers go back to 1, 2, 3.": {
+    "tr": "Sayfa numaraları 1, 2, 3 olarak yeniden başlar."
+  },
+  "Layers are called Layer 1, Layer 2 and so on, and the user and creator names of a layer are removed.": {
+    "tr": "Katmanlar Layer 1, Layer 2 diye adlandırılır; bir katmanın kullanıcı ve yapımcı adları kaldırılır."
   }
 }

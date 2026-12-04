@@ -39,9 +39,7 @@ final class PageOverlayPaintTests: XCTestCase {
         shown.viewer.scrollTo(x: 0, y: 0)
         shown.view.frame = NSRect(x: 0, y: 0, width: shown.viewer.extent.width, height: shown.viewer.extent.height)
         let area = NSRect(x: 0, y: 0, width: shown.viewer.viewport.width, height: shown.viewer.viewport.height)
-        let rep = try XCTUnwrap(shown.view.bitmapImageRepForCachingDisplay(in: area))
-        shown.view.cacheDisplay(in: area, to: rep)
-        return rep
+        return try XCTUnwrap(paintedBitmap(shown.view, in: area))
     }
 
     private func pixel(_ rep: NSBitmapImageRep, _ x: Double, _ y: Double) -> (r: Int, g: Int, b: Int) {
@@ -241,11 +239,10 @@ final class PageOverlayPaintTests: XCTestCase {
         shown.viewer.scrollTo(x: 0, y: 0)
         let corner = try XCTUnwrap(shown.viewer.pageToView(0)).transform(ViewPoint(0, 0))
         let strip = NSRect(x: corner.x - 8, y: corner.y, width: 6, height: 8)
-        let rep = try XCTUnwrap(shown.view.bitmapImageRepForCachingDisplay(in: strip))
+        let whole = NSRect(x: 0, y: 0, width: shown.viewer.viewport.width, height: shown.viewer.viewport.height)
+        let rep = try XCTUnwrap(paintedBitmap(shown.view, in: whole, dirty: strip))
 
-        shown.view.cacheDisplay(in: strip, to: rep)
-
-        XCTAssertTrue(isRed(pixel(rep, 3, 4)))
+        XCTAssertTrue(isRed(pixel(rep, strip.minX + 3, strip.minY + 4)))
     }
 
     func test_aMarkerIsPaintedOverAnItemOnAHigherLayer() throws {

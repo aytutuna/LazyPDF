@@ -955,7 +955,7 @@
 "Links have text" = "Bağlantılarda metin var";
 "Links on this page" = "Bu sayfadaki bağlantılar";
 "Links to the outside" = "Dışarıya bağlantılar";
-"Links to web pages stop working. Off unless you tick it." = "Web sayfalarına giden bağlantılar çalışmaz olur. İşaretlemezseniz kapalıdır.";
+"Links to web pages stop working." = "Web sayfalarına giden bağlantılar çalışmaz olur.";
 "Links without tags or text: {0}{1}. Tag each link and give it text." = "Etiketi ya da metni olmayan bağlantılar: {0}{1}. Her bağlantıyı etiketleyin ve metin verin.";
 "List box" = "Liste kutusu";
 "Lists are well formed" = "Listeler düzgün biçimlenmiş";
@@ -1010,7 +1010,7 @@
 "Marks removed" = "İşaretler kaldırıldı";
 "Match case" = "Büyük/küçük harfe duyarlı";
 "Matterhorn {0}, ISO 14289-1 clause {1}" = "Matterhorn {0}, ISO 14289-1 madde {1}";
-"May be the text layer of a scan. Off unless you tick it." = "Bir taramanın metin katmanı olabilir. İşaretlemezseniz kapalıdır.";
+"May be the text layer of a scan." = "Bir taramanın metin katmanı olabilir.";
 "Measure" = "Ölç";
 "Measure distances, perimeters and areas on a page." = "Bir sayfada uzaklıkları, çevreleri ve alanları ölçün.";
 "Measurements" = "Ölçümler";
@@ -1146,7 +1146,7 @@
 "Not visible" = "Görünmez";
 "Note" = "Not";
 "Note icon" = "Not simgesi";
-"Notes, highlights, drawings, stamps and text boxes on the pages. Off unless you tick it." = "Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları. İşaretlemezseniz kapalıdır.";
+"Notes, highlights, drawings, stamps and text boxes on the pages." = "Sayfalardaki notlar, vurgular, çizimler, damgalar ve metin kutuları.";
 "Nothing else is wrong. Marking writes the PDF/UA-1 identifier into the file." = "Başka bir sorun yok. İşaretleme, PDF/UA-1 tanımlayıcısını dosyaya yazar.";
 "Nothing exported" = "Dışa aktarılan bir şey yok";
 "Nothing found to replace." = "Değiştirilecek bir şey bulunamadı.";
@@ -2389,7 +2389,7 @@
 "Web page file (.html or .htm)" = "Web sayfası dosyası (.html veya .htm)";
 "Website" = "Web sitesi";
 "What was found" = "Bulunanlar";
-"What was typed into the form. Off unless you tick it." = "Forma yazılanlar. İşaretlemezseniz kapalıdır.";
+"What was typed into the form." = "Forma yazılanlar.";
 "What would you like to do?" = "Ne yapmak istersiniz?";
 "When Lazy PDF starts without a file, it opens the files and pages that were open when you quit." = "Lazy PDF dosyasız başladığında, çıktığınızda açık olan dosyaları ve sayfaları açar.";
 "When it opens" = "Açıldığında";

@@ -9,7 +9,7 @@ namespace LazyPDF.Core;
 /// </summary>
 public sealed class PdfSanitizer(PdfDocument document)
 {
-    private static readonly SanitizeOptions Everything = new() { InvisibleText = true };
+    private static readonly SanitizeOptions Everything = new() { InvisibleText = true, HiddenText = true, OutlineTitles = true, AltText = true, FormHints = true, PageLabels = true, LayerNames = true };
 
     /// <summary>What was found, each with a count, in the order of <see cref="SanitizeItem"/>.</summary>
     public IReadOnlyList<SanitizeFinding> Scan()
@@ -57,6 +57,12 @@ public sealed class PdfSanitizer(PdfDocument document)
         SanitizeItem.SearchIndexes => o.SearchIndexes,
         SanitizeItem.ExternalLinks => o.ExternalLinks,
         SanitizeItem.FilePaths => o.FilePaths,
+        SanitizeItem.HiddenText => o.HiddenText,
+        SanitizeItem.OutlineTitles => o.OutlineTitles,
+        SanitizeItem.AltText => o.AltText,
+        SanitizeItem.FormHints => o.FormHints,
+        SanitizeItem.PageLabels => o.PageLabels,
+        SanitizeItem.LayerNames => o.LayerNames,
         SanitizeItem.PreviousVersions or SanitizeItem.Signatures => true,
         _ => false,
     };
@@ -70,7 +76,9 @@ public sealed class PdfSanitizer(PdfDocument document)
         var (hidden, invisible) = text.Count();
         found[SanitizeItem.HiddenText] = hidden;
         found[SanitizeItem.InvisibleText] = invisible;
-        // A scan only counts: it does not take text out, so a form it cannot read does not stop it.
+        // A scan only counts: it does not take text out, so a form it cannot read does not stop it. The hidden shows go first: they are
+        // found by their place in the streams as they were.
+        int hiddenRemoved = strict && o.HiddenText && hidden > 0 ? text.StripHidden() : 0;
         int stripped = strict && o.InvisibleText && invisible > 0 ? text.Strip() : 0;
 
         // A scan only counts: when the layers cannot be cut it still says how many there are.
@@ -88,12 +96,28 @@ public sealed class PdfSanitizer(PdfDocument document)
         found[SanitizeItem.ExternalLinks] = actions.Uri;
         found[SanitizeItem.EmbeddedFiles] = SanitizeData.EmbeddedFiles(working, o.EmbeddedFiles);
         found[SanitizeItem.Comments] = SanitizeData.Comments(working, o.Comments);
+        // The choices a field holds are judged by what it holds now, so they go before form data is reset.
+        int hintsFound, hintsGone;
+        (hintsFound, hintsGone) = SanitizeDetails.FormHints(working, o.FormHints, o.FormData);
+        found[SanitizeItem.FormHints] = hintsFound;
         found[SanitizeItem.FormData] = SanitizeData.FormData(working, o.FormData);
         found[SanitizeItem.Metadata] = SanitizeData.Metadata(working, o.Metadata);
         found[SanitizeItem.PieceInfo] = SanitizeData.PieceInfo(working, o.PieceInfo);
         found[SanitizeItem.Thumbnails] = SanitizeData.Thumbnails(working, o.Thumbnails);
         found[SanitizeItem.SearchIndexes] = SanitizeData.SearchIndexes(working, o.SearchIndexes);
         found[SanitizeItem.FilePaths] = SanitizeData.FilePaths(working, o.FilePaths);
+        found[SanitizeItem.OutlineTitles] = SanitizeDetails.OutlineTitles(working, o.OutlineTitles);
+        // A scan only counts: a stream it cannot read does not stop it.
+        try
+        {
+            found[SanitizeItem.AltText] = SanitizeDetails.AltText(working, o.AltText);
+        }
+        catch (PdfReadException) when (!strict)
+        {
+            found[SanitizeItem.AltText] = 0;
+        }
+        found[SanitizeItem.PageLabels] = SanitizeDetails.PageLabels(working, o.PageLabels);
+        found[SanitizeItem.LayerNames] = SanitizeDetails.LayerNames(working, o.LayerNames);
         found[SanitizeItem.PreviousVersions] = Math.Max(0, document.SectionOffsets.Count - (document.WasLinearized ? 2 : 1));
         var gone = new Dictionary<SanitizeItem, int>
         {
@@ -101,6 +125,8 @@ public sealed class PdfSanitizer(PdfDocument document)
             [SanitizeItem.LaunchActions] = taken.Launch,
             [SanitizeItem.ExternalLinks] = taken.Uri,
         };
+        if (o.HiddenText) gone[SanitizeItem.HiddenText] = hiddenRemoved;
+        if (o.FormHints) gone[SanitizeItem.FormHints] = hintsGone;
         return (found, stripped, gone);
     }
 }

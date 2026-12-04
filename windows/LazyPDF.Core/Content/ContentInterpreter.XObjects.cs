@@ -94,7 +94,11 @@ public sealed partial class ContentInterpreter
         var outer = (State: _state, Stack: _stack, Base: _base, Tm: _tm, Tlm: _tlm, Path: _path, Clip: _pendingClip);
         var bbox = _doc.Rect(stream.Dictionary, "BBox");
         var area = bbox is { } b ? inner.Ctm.Transform(b) : inner.Clip;
-        if (bbox is not null) inner.Clip = inner.Clip.Intersect(area);
+        if (bbox is not null)
+        {
+            inner.Clip = inner.Clip.Intersect(area);
+            inner.ClipIsExact = inner.ClipIsExact && inner.Ctm.IsUpright;
+        }
         _state = inner;
         _context.State = inner;
         _stack = [];
