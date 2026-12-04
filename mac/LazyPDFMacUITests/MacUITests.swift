@@ -160,9 +160,10 @@ final class MacUITests: XCTestCase {
     }
 
     // Held a moment at the end, or the drop may be over before the destination has taken notice of the pointer.
+    // The drags use click(forDuration:thenDragTo:): on macOS 27 the press(forDuration:thenDragTo:) variant posts no mouse events at all.
     private func drag(_ tab: XCUIElement, to end: XCUICoordinate) {
         let start = tab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.5, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.4)
+        start.click(forDuration: 0.5, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.4)
     }
 
     func testDraggingATabOutOfTheWindowOpensAWindowForIt() throws {
@@ -191,7 +192,7 @@ final class MacUITests: XCTestCase {
         let mover = window(app, showing: "Moved plain-3.pdf to a new window.")
         if mover.frame.intersects(homeTab.frame.insetBy(dx: -20, dy: -20)) {
             let grip = mover.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 200, dy: 12))
-            grip.press(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: homeTab.frame.maxY + 40 - mover.frame.minY)))
+            grip.click(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: homeTab.frame.maxY + 40 - mover.frame.minY)))
         }
         drag(tab(app), to: homeTab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
 
@@ -236,7 +237,7 @@ final class MacUITests: XCTestCase {
         let page = tiles.allElementsBoundByIndex.min { $0.frame.minX < $1.frame.minX } ?? tiles.firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 30))
 
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.5, thenDragTo: linksTab(app).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click(forDuration: 0.5, thenDragTo: linksTab(app).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.4)
 
         let status = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Copied 1 page to' OR value BEGINSWITH 'Copied 1 page to'")).firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 20))
@@ -288,7 +289,7 @@ final class MacUITests: XCTestCase {
         let areas = app.windows.firstMatch.scrollViews.allElementsBoundByIndex.filter { $0.label != "Open files" }
         let viewer = try XCTUnwrap(areas.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
         let from = viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.25))
-        from.press(forDuration: 0.3, thenDragTo: viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.35)),
+        from.click(forDuration: 0.3, thenDragTo: viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.35)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
         let row = app.buttons["Box, page 1"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
