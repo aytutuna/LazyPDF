@@ -76,10 +76,11 @@ mac() {
     CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
   # XCUITest needs this account's own GUI session: over SSH it fails with "User interaction required" or times out
-  # enabling automation mode. With the console logged in to this account it runs in a Terminal window there.
-  # Without developer mode (sudo DevToolsSecurity -enable, once, by an admin) it times out even there.
-  if [ "$(stat -f %Su /dev/console)" != "$(id -un)" ]; then
-    echo "SKIPPED the Mac UI tests: the console user is $(stat -f %Su /dev/console), not $(id -un)"
+  # enabling automation mode. Whoever holds the console, this account's session has its own screen, and the tests
+  # run in a Terminal window there. Without developer mode (sudo DevToolsSecurity -enable, once, by an admin) it
+  # times out even there.
+  if ! pgrep -u "$(id -un)" -x loginwindow >/dev/null; then
+    echo "SKIPPED the Mac UI tests: $(id -un) has no GUI session on the Mac"
   elif ! DevToolsSecurity -status | grep -q "currently enabled"; then
     echo "SKIPPED the Mac UI tests: developer mode is off on the Mac (sudo DevToolsSecurity -enable, once)"
   else
