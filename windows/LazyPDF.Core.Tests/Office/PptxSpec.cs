@@ -157,7 +157,7 @@ internal static class PptxSpec
 
     private static string Num(double value) => (Math.Round(value * 100, MidpointRounding.AwayFromZero) / 100 + 0.0).ToString("0.00", CultureInfo.InvariantCulture);
 
-    public static string Dump(LayoutResult layout)
+    public static string Dump(LayoutResult layout, List<byte[]>? contents = null)
     {
         var output = new StringBuilder();
         for (int i = 0; i < layout.Pages.Count; i++)
@@ -193,8 +193,13 @@ internal static class PptxSpec
                         break;
                 }
             }
+            if (contents is not null)
+            {
+                foreach (string line in Encoding.Latin1.GetString(contents[i]).TrimEnd('\n').Split('\n')) output.Append("| ").Append(line).Append('\n');
+            }
         }
         foreach (var s in layout.Skipped) output.Append($"skipped {s.Kind} {s.Count}\n");
+        if (contents is not null && layout.Missing.Count > 0) output.Append("missing ").Append(string.Join(' ', layout.Missing.Select(c => c.ToString("x", CultureInfo.InvariantCulture)))).Append('\n');
         return output.ToString();
     }
 }
